@@ -1474,6 +1474,7 @@
   function applyMachine(m, coldReset) {
     machine = m;
     if (api && api.cardFw) api.cardFw(card256Fw);
+    if (api && api.setTvcBw) api.setTvcBw(tvcBw ? 1 : 0);
     if (m.type === 1 && !m.cart) lastPlainTvc = m.id;
     if (m.custom && m.id !== epCustomId) {
       epCustomId = m.id;
@@ -5026,6 +5027,16 @@ registerProcessor('ep-output', EPOutput);
         setMessage(!frameSync ? T('50 Hz-es képszinkron kikapcsolva')
           : F('50 Hz-es képszinkron bekapcsolva; a monitor kb. {0} Hz-es', hz) +
             (hz && !fits ? T(' – a sima képhez 50 vagy 100 Hz-es monitor kell') : ''));
+      };
+    }
+    const bw = $('tvc-bw');
+    if (bw) {
+      bw.checked = tvcBw;
+      bw.onchange = () => {
+        tvcBw = bw.checked;
+        try { localStorage.setItem('ep128web.tvcBw', tvcBw ? '1' : '0'); } catch (e) { }
+        applyTvcBw();
+        setMessage(tvcBw ? T('TVC fekete-fehér mód bekapcsolva') : T('TVC színes mód bekapcsolva'));
       };
     }
     setupEpSetup();
@@ -8601,8 +8612,19 @@ registerProcessor('ep-output', EPOutput);
       keys: [...new Set([...aiHeld, ...aiFrame, ...aiPresses.map((p) => p.name)])],
       breakError: dbgBreakError,
       tvcSlots: machine && machine.type === 1 ? tvcSlots.slice() : null, fx: fxOn,
-      card256fw: machine && machine.type === 1 ? '0.' + card256Fw : null
+      card256fw: machine && machine.type === 1 ? '0.' + card256Fw : null,
+      tvcBw: machine && machine.type === 1 ? tvcBw : null
     }),
+    tvcBw: (on) => {
+      if (on !== undefined) {
+        tvcBw = !!on;
+        const el = $('tvc-bw');
+        if (el) el.checked = tvcBw;
+        try { localStorage.setItem('ep128web.tvcBw', tvcBw ? '1' : '0'); } catch (e) { }
+        applyTvcBw();
+      }
+      return tvcBw;
+    },
     // the machine's state (with the TVC256k++ / 2dfx cards), to restore later
     snapshot: () => {
       check(api.saveSnapshot('/tmp/ai.ep128s'), T('mentés'));
@@ -9013,6 +9035,12 @@ ep.log('CTRL+ESC megnyomva');`)
   // frame is shown once); the time not run yet, the length of a frame
   let frameSync = false;
   try { frameSync = localStorage.getItem('ep128web.frameSync') === '1'; } catch (e) { }
+  let tvcBw = false;
+  try { tvcBw = localStorage.getItem('ep128web.tvcBw') === '1'; } catch (e) { }
+  function applyTvcBw() {
+    if (api && api.setTvcBw) api.setTvcBw(tvcBw ? 1 : 0);
+    if (ready) drawVideo();
+  }
   let syncAccUs = 0, syncFrameUs = 20000;
   let refreshMs = 0;              // the monitor's refresh interval, smoothed
   // runs n frames of the machine: each until its picture is ready
@@ -9385,6 +9413,8 @@ ep.log('CTRL+ESC megnyomva');`)
       usbChdir: c('ep_usb_chdir', 'number', ['string']),
       usbInfo: c('ep_usb_info', 'number', ['number']),
       setTvcExtJoy: c('ep_set_tvc_ext_joy', null, ['number', 'number']),
+      setTvcBw: c('ep_set_tvc_bw', null, ['number']),
+      getTvcBw: c('ep_get_tvc_bw', 'number', []),
       set2dfx: c('ep_set_2dfx', null, ['number']),
       dbgState: c('ep_dbg_state', 'number', []),
       dbgInfo: c('ep_dbg_info', 'string', []),

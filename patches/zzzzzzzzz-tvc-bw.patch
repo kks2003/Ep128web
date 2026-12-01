@@ -1,0 +1,70 @@
+diff --git a/src/tvc64vm.cpp b/src/tvc64vm.cpp
+index e97dee5..3645816 100644
+--- a/src/tvc64vm.cpp
++++ b/src/tvc64vm.cpp
+@@ -870,7 +870,8 @@ namespace TVC64 {
+     case 0x5D:
+       // bit 7: printer ready (unimplemented)
+       // bit 6: color output enabled (1 = yes)
+-      retval = (~vm.irqState & 0x1F) | ((vm.tapeInputSignal & 1) << 5) | 0xC0;
++      retval = (~vm.irqState & 0x1F) | ((vm.tapeInputSignal & 1) << 5)
++               | (vm.colorMode ? 0xC0 : 0x80);
+       break;
+     case 0x5A:                          // extension card ID byte
+     case 0x5E:
+@@ -1159,7 +1160,8 @@ namespace TVC64 {
+     case 0x59:                          // IRQ state (repeated twice)
+       // bit 7: printer ready (unimplemented)
+       // bit 6: color output enabled (1 = yes)
+-      retval = (~vm.irqState & 0x1F) | ((vm.tapeInputSignal & 1) << 5) | 0xC0;
++      retval = (~vm.irqState & 0x1F) | ((vm.tapeInputSignal & 1) << 5)
++               | (vm.colorMode ? 0xC0 : 0x80);
+       break;
+     case 0x5A:                          // extension card ID byte
+       // 2 bits per slot: 2 = "DISK" (VT-DOS), 3 = card with a "MOPS" ROM
+@@ -1477,6 +1479,7 @@ namespace TVC64 {
+     slotCards[1] = SLOT_FILEIO;
+     slotCards[2] = SLOT_EMPTY;
+     slotCards[3] = SLOT_EMPTY;
++    colorMode = true;
+     for (size_t i = 0;
+          i < (sizeof(callbacks) / sizeof(TVC64VMCallback));
+          i++) {
+@@ -2222,5 +2225,15 @@ namespace TVC64 {
+       soundCards->setExtJoyState(joyIndex, state);
+   }
+ 
++  void TVC64VM::setColorMode(bool enabled)
++  {
++    colorMode = enabled;
++  }
++
++  bool TVC64VM::getColorMode() const
++  {
++    return colorMode;
++  }
++
+ }       // namespace TVC64
+ 
+diff --git a/src/tvc64vm.hpp b/src/tvc64vm.hpp
+index bd883f1..b65493b 100644
+--- a/src/tvc64vm.hpp
++++ b/src/tvc64vm.hpp
+@@ -233,6 +233,7 @@ namespace TVC64 {
+     };
+    private:
+     uint8_t   slotCards[4];
++    bool      colorMode;
+     // card type in slot 0..3, SLOT_EMPTY if a ROM based card has no ROM
+     int effectiveSlotCard(int slot) const;
+     uint8_t cardIDByte() const;
+@@ -248,6 +249,9 @@ namespace TVC64 {
+     void setSlotCard(int slot, int card);
+     int getSlotCard(int slot) const;
+     void setExtJoyState(int joyIndex, uint8_t state);
++    // TVC color / black-and-white switch (port 59h/5Dh bit 6: 1 = color, 0 = B&W)
++    void setColorMode(bool enabled);
++    bool getColorMode() const;
+     TVC64VM(Ep128Emu::VideoDisplay&, Ep128Emu::AudioOutput&);
+     virtual ~TVC64VM();
+     /*!
