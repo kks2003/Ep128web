@@ -186,6 +186,21 @@ namespace {
     {
       return displayParameters;
     }
+    void setMonochrome(bool mono)
+    {
+      float sat = (mono ? 0.0f : 1.0f);
+      if (displayParameters.saturation == sat)
+        return;
+      displayParameters.saturation = sat;
+      updatePalette();
+      const size_t n = frontBuffer.size();
+      for (size_t i = 0; i < n; i++)
+        frontBuffer[i] = palette[frontIndex[i]];
+      const size_t nb = backBuffer.size();
+      for (size_t i = 0; i < nb; i++)
+        backBuffer[i] = palette[backIndex[i]];
+      frameCount++;
+    }
     // Line counting / vsync logic follows FLTKDisplay_::drawLine().
     virtual void drawLine(const uint8_t *buf, size_t nBytes)
     {
@@ -329,6 +344,7 @@ namespace {
   };
   uint8_t         tvcJoy3State = 0xFF;
   uint8_t         tvcJoy4State = 0xFF;
+  bool            tvcBwMode = false;
 
   int handleException()
   {
@@ -425,6 +441,8 @@ EMSCRIPTEN_KEEPALIVE int ep_set_machine_type(int type)
         tvc->setSlotCard(i, tvcSlotCards[i]);
       tvc->setExtJoyState(0, tvcJoy3State);
       tvc->setExtJoyState(1, tvcJoy4State);
+      tvc->setColorMode(!tvcBwMode);
+      display->setMonochrome(tvcBwMode);
       vm = tvc;
     }
     else {
@@ -432,6 +450,7 @@ EMSCRIPTEN_KEEPALIVE int ep_set_machine_type(int type)
       vm->setCPUFrequency(4000000);
       vm->setVideoFrequency(889846);
       vm->setSoundClockFrequency(500000);
+      display->setMonochrome(false);
     }
     machineType = (type == 1 ? 1 : 0);
     WebDebug::setVM(vm);
@@ -1458,6 +1477,24 @@ EMSCRIPTEN_KEEPALIVE void ep_set_tvc_ext_joy(int joyIndex, int state)
     TVC64::TVC64VM *tvc = static_cast<TVC64::TVC64VM *>(vm);
     tvc->setExtJoyState(joyIndex, (uint8_t)state);
   }
+}
+
+// TVC color / black-and-white switch: sets port 59h/5Dh bit 6 (0 = B&W)
+// and switches the video palette between color and luminance grayscale.
+EMSCRIPTEN_KEEPALIVE void ep_set_tvc_bw(int bw)
+{
+  tvcBwMode = (bw != 0);
+  if (vm && machineType == 1) {
+    TVC64::TVC64VM *tvc = static_cast<TVC64::TVC64VM *>(vm);
+    tvc->setColorMode(!tvcBwMode);
+    if (display)
+      display->setMonochrome(tvcBwMode);
+  }
+}
+
+EMSCRIPTEN_KEEPALIVE int ep_get_tvc_bw()
+{
+  return tvcBwMode ? 1 : 0;
 }
 
 // ----------------------------------------------------------------------------
