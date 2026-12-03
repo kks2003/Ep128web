@@ -12,12 +12,12 @@
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   } catch (e) { }
 </script>
-<link rel="stylesheet" href="style.css?v=202612031415-2a4f211">
+<link rel="stylesheet" href="style.css?v=202612031417-f89a4e9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#1b1f45">
-<meta name="build" content="202612031415-2a4f211">
+<meta name="build" content="202612031417-f89a4e9">
 </head>
 <body>
 <header id="bar">
@@ -72,6 +72,7 @@
     </select>
       </label>
       <label class="item check" title="Az emuláció egész, 20 ms-os képkockákban lép, a monitor frissítéséhez igazítva: 50 vagy 100 Hz-es monitoron minden képkocka pontosan egyszer látszik, a görgetés sima. 60 Hz-en ez sem segít: ott a monitort érdemes 50 Hz-re állítani (ha tudja)."><input type="checkbox" id="frame-sync"> 50 Hz-es képszinkron</label>
+      <label class="item check" data-tvc title="A TVC fekete-fehér kapcsolója: a kép szürkeárnyalatos (Y fényességjel) lesz, és az 59h port 6-os bitje 0-ra vált. A ROM-os alapértelmezett színpaletta RESET vagy GRAPHICS parancs után vált át."><input type="checkbox" id="tvc-bw"> Fekete-fehér mód (TVC)</label>
       <div class="head">Panel</div>
       <button class="radio" data-layout="below">A képernyő alatt</button>
       <button class="radio" data-layout="side">A képernyő mellett</button>
@@ -112,7 +113,7 @@
       <a class="item" href="https://github.com/kks2003/Ep128web" target="_blank" rel="noopener">Ep128web a GitHubon</a>
       <a class="item" href="https://github.com/istvan-v/ep128emu" target="_blank" rel="noopener">ep128emu (Varga István)</a>
       <hr>
-      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.03 15:15 · 2a4f211</small></div>
+      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.03 15:17 · f89a4e9</small></div>
     </div></div>
   </nav>
   <div id="quick">
@@ -698,12 +699,12 @@
     (Varga István, GPL v2) változatlan forráskódja, WebAssemblyre fordítva.</p>
   </dialog>
 
-<script src="i18n-strings.js?v=202612031415-2a4f211"></script>
-<script src="i18n.js?v=202612031415-2a4f211"></script>
-<script src="ep128emu.js?v=202612031415-2a4f211"></script>
-<script src="screenfx.js?v=202612031415-2a4f211"></script>
-<script src="ep-configs.js?v=202612031415-2a4f211"></script>
-<script src="ep128.js?v=202612031415-2a4f211"></script>
-<script src="ui.js?v=202612031415-2a4f211"></script>
+<script src="i18n-strings.js?v=202612031417-f89a4e9"></script>
+<script src="i18n.js?v=202612031417-f89a4e9"></script>
+<script src="ep128emu.js?v=202612031417-f89a4e9"></script>
+<script src="screenfx.js?v=202612031417-f89a4e9"></script>
+<script src="ep-configs.js?v=202612031417-f89a4e9"></script>
+<script src="ep128.js?v=202612031417-f89a4e9"></script>
+<script src="ui.js?v=202612031417-f89a4e9"></script>
 </body>
 </html>
