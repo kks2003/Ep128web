@@ -393,12 +393,21 @@
     "[": [0x35, true], "\\": [0x33, true], "]": [0x4B, true], "^": [0x36, true], "_": [0x43, true],
     "`": [0x2D, false], "y": [0x06, false], "z": [0x12, false], "{": [0x35, false], "|": [0x33, false],
     "}": [0x4B, false], "~": [0x1D, true] });
+  // the German (brd.rom) and Spanish (esp.rom) Enterprise, found the same way
+  // (the keyboard layout depends only on the language ROM, not on the EXOS
+  // version: every combination of ep128emu's configurations was typed)
+  const CHARMAP_EP_DE = Object.assign({}, CHARMAP_EP, {
+    "#": [0x36, false], "'": [0x2D, false], "*": [0x4D, true], "+": [0x4D, false], "-": [0x43, false], "/": [0x18, true], ":": [0x44, true], ";": [0x42, true], "<": [0x01, true], "=": [0x2C, true], ">": [0x01, false], "?": [0x2B, true], "@": [0x1D, true], "Y": [0x06, true], "Z": [0x12, true], "[": [0x35, true], "\\": [0x33, true], "]": [0x4B, true], "^": [0x36, true], "_": [0x43, true], "`": [0x2D, true], "y": [0x06, false], "z": [0x12, false], "{": [0x35, false], "|": [0x33, false], "}": [0x4B, false], "~": [0x2B, false] });
+  const CHARMAP_EP_ES = Object.assign({}, CHARMAP_EP, {
+    "[": [0x4D, true], "\\": [0x01, true], "]": [0x36, true], "`": [0x2D, true], "{": [0x4D, false], "|": [0x01, false], "}": [0x36, false], "~": [0x4B, true] });
   const CHARMAP = [CHARMAP_EP, CHARMAP_TVC];
 
-  // the character map of the current machine
+  // the character map of the current machine: by its language ROM
   function charMap() {
     if (machine && machine.type === 1) return CHARMAP_TVC;
-    return (machine && machine.roms.some((r) => r[0] === 'hun.rom')) ? CHARMAP_EP_HU : CHARMAP_EP;
+    const has = (f) => machine && machine.roms.some((r) => r[0] === f);
+    return has('hun.rom') ? CHARMAP_EP_HU : has('brd.rom') ? CHARMAP_EP_DE
+         : has('esp.rom') ? CHARMAP_EP_ES : CHARMAP_EP;
   }
   const PAUSE = '\u0001';      // in autotyped text: wait 2.5 seconds
   const PRESS_ESC = '\u0002';  // in autotyped text: press the TVC ESC key
