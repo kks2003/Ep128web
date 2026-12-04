@@ -6,6 +6,9 @@
 #include <cstdio>
 
 TVCSoundCards *TVCSoundCards::current = nullptr;
+bool TVCSoundCards::s_gameCardRom = false;
+
+extern const uint8_t tvc_gamecard_rom_data[65536];
 
 TVCSoundCards::TVCSoundCards()
   : m_gameCardSlot(-1),
@@ -13,17 +16,22 @@ TVCSoundCards::TVCSoundCards()
     m_joy3State(0xFF),
     m_joy4State(0xFF),
     m_sng(nullptr),
+    m_sngGc(nullptr),
+    m_gcReg(0x07),
     m_opl(nullptr),
     m_saa(nullptr),
     m_oplSelectedReg(0),
-    m_snLatch(0),
     m_saaSelected(0)
 {
   current = this;
-  for (int i = 0; i < 8; i++) m_snRegs[i] = (i & 1) ? 15 : 0;
+  for (int c = 0; c < 2; c++) {
+    for (int i = 0; i < 8; i++) m_snRegs[c][i] = (i & 1) ? 15 : 0;
+    m_snLatch[c] = 0;
+  }
   std::memset(m_saaRegs, 0, sizeof(m_saaRegs));
   std::memset(m_oplRegs, 0, sizeof(m_oplRegs));
   m_sng = (void*)SNG_new(3579545, 390625);
+  m_sngGc = (void*)SNG_new(3125000, 390625);
   opl3_chip *opl = new opl3_chip();
   OPL3_Reset(opl, 390625);
   m_opl = (void*)opl;
@@ -37,6 +45,10 @@ TVCSoundCards::~TVCSoundCards()
   if (m_sng) {
     SNG_delete((SNG*)m_sng);
     m_sng = nullptr;
+  }
+  if (m_sngGc) {
+    SNG_delete((SNG*)m_sngGc);
+    m_sngGc = nullptr;
   }
   if (m_opl) {
     delete (opl3_chip*)m_opl;
@@ -69,6 +81,15 @@ void TVCSoundCards::setExtJoyState(int joyIndex, uint8_t state)
 void TVCSoundCards::reset()
 {
   if (m_sng) SNG_reset((SNG*)m_sng);
+  if (m_sngGc) SNG_reset((SNG*)m_sngGc);
+  m_gcReg = 0x07;                       // the reset sets xxxx0111
+  for (int c = 0; c < 2; c++) {
+    for (int i = 0; i < 8; i++) m_snRegs[c][i] = (i & 1) ? 15 : 0;
+    m_snLatch[c] = 0;
+  }
+  std::memset(m_saaRegs, 0, sizeof(m_saaRegs));
+  std::memset(m_oplRegs, 0, sizeof(m_oplRegs));
+  m_saaSelected = 0;
   if (m_opl) OPL3_Reset((opl3_chip*)m_opl, 390625);
   if (m_saa) ((SAA1099*)m_saa)->reset();
   m_oplSelectedReg = 0;
@@ -77,7 +98,7 @@ void TVCSoundCards::reset()
 }
 
 // I/O ports of extension slot n are 0x10 + 0x10 * n .. 0x1F + 0x10 * n.
-// GameCard:  +0: SN76489, +2/+3: joystick 3/4 (read)
+// GameCard:  +0: SN76489, +2/+3: joystick 3/4 (read), +0Fh: control register
 // MultiSound: +0: SN76489, +2/+3: SAA1099 data/address, +4/+5: OPL2
 int TVCSoundCards::gameCardPort() const
 {
@@ -95,8 +116,16 @@ bool TVCSoundCards::handleWrite(uint16_t addr, uint8_t val)
 
   int gc = gameCardPort();
   if (gc >= 0 && addr == gc) {
-    if (m_sng) SNG_writeIO((SNG*)m_sng, val);
-    snWrite(val);
+    // (bit 3 of the control register gates the chip's clock on the card,
+    // but its documentation says that programs loaded after ESC in the
+    // menu can use the chip, and e.g. Barbarian never writes the register:
+    // the chip always runs here)
+    if (m_sngGc) SNG_writeIO((SNG*)m_sngGc, val);
+    snWrite(1, val);
+    return true;
+  }
+  if (gc >= 0 && addr == gc + 0x0F) {   // control register (write only)
+    m_gcReg = val;
     return true;
   }
 
@@ -105,7 +134,7 @@ bool TVCSoundCards::handleWrite(uint16_t addr, uint8_t val)
     switch (int(addr) - ms) {
     case 0:
       if (m_sng) SNG_writeIO((SNG*)m_sng, val);
-      snWrite(val);
+      snWrite(0, val);
       return true;
     case 2:
       if (m_saa) ((SAA1099*)m_saa)->writeData(val);
@@ -208,7 +237,10 @@ bool TVCSoundCards::handleSlotROMRead(uint16_t addr, uint16_t slotPaging, uint8_
   int slot = int(slotPaging >> 14);
   uint16_t offset = addr & 0x3FFF;
   if (slot == m_gameCardSlot) {
-    val = makeROMByte("JOY+SN", 6, offset);
+    if (s_gameCardRom)                  // the EPROM page chosen by bits 0-2
+      val = tvc_gamecard_rom_data[(uint32_t(m_gcReg & 0x07) << 13) | (addr & 0x1FFF)];
+    else
+      val = makeROMByte("JOY+SN", 6, offset);
     return true;
   }
   if (slot == m_multiSoundSlot) {
@@ -225,16 +257,20 @@ void TVCSoundCards::renderAudio(int32_t &outLeft, int32_t &outRight)
   if (m_gameCardSlot < 0 && m_multiSoundSlot < 0)
     return;
 
-  // SN76489 (used by GameCard and Multichip Soundcard)
-  if (m_sng) {
-    int16_t sngSample = SNG_calc((SNG*)m_sng);
-    int32_t sngLevel = int32_t(sngSample) * 2;
+  // SN76489 of the GameCard
+  if (m_gameCardSlot >= 0 && m_sngGc) {
+    int32_t sngLevel = int32_t(SNG_calc((SNG*)m_sngGc)) * 2;
     outLeft += sngLevel;
     outRight += sngLevel;
   }
 
-  // SAA1099 & OPL2 (Multichip Soundcard)
+  // SAA1099 & OPL2 (Multichip Soundcard), and its SN76489
   if (m_multiSoundSlot >= 0) {
+    if (m_sng) {
+      int32_t sngLevel = int32_t(SNG_calc((SNG*)m_sng)) * 2;
+      outLeft += sngLevel;
+      outRight += sngLevel;
+    }
     if (m_saa) {
       int32_t saaL = 0, saaR = 0;
       ((SAA1099*)m_saa)->render(saaL, saaR);
@@ -252,21 +288,98 @@ void TVCSoundCards::renderAudio(int32_t &outLeft, int32_t &outRight)
 
 // SN76489: latch bytes (bit 7 set) select a register and write its low 4
 // bits, data bytes write the high 6 bits of a tone register
-void TVCSoundCards::snWrite(uint8_t val)
+void TVCSoundCards::snWrite(int chip, uint8_t val)
 {
+  uint16_t *regs = m_snRegs[chip];
+  uint8_t &latch = m_snLatch[chip];
   if (val & 0x80) {
-    m_snLatch = uint8_t((val >> 4) & 7);
-    if (m_snLatch & 1 || m_snLatch == 6)
-      m_snRegs[m_snLatch] = uint16_t(val & 15);
+    latch = uint8_t((val >> 4) & 7);
+    if (latch & 1 || latch == 6)
+      regs[latch] = uint16_t(val & 15);
     else
-      m_snRegs[m_snLatch] = uint16_t((m_snRegs[m_snLatch] & 0x3F0) | (val & 15));
+      regs[latch] = uint16_t((regs[latch] & 0x3F0) | (val & 15));
   }
-  else if (!(m_snLatch & 1) && m_snLatch != 6) {
-    m_snRegs[m_snLatch] = uint16_t((m_snRegs[m_snLatch] & 15) | ((val & 0x3F) << 4));
+  else if (!(latch & 1) && latch != 6) {
+    regs[latch] = uint16_t((regs[latch] & 15) | ((val & 0x3F) << 4));
   }
   else {
-    m_snRegs[m_snLatch] = uint16_t(val & 15);
+    regs[latch] = uint16_t(val & 15);
   }
+}
+
+// state: 'S', 'C', version 1, the GameCard's control register, the two
+// SN76489s (8 registers of 16 bits and the latch each), the SAA1099 (32
+// registers, the selected one), the OPL2 (256 registers, the selected one)
+void TVCSoundCards::saveState(std::vector<uint8_t> &out) const
+{
+  out.push_back('S');
+  out.push_back('C');
+  out.push_back(1);
+  out.push_back(m_gcReg);
+  for (int c = 0; c < 2; c++) {
+    for (int i = 0; i < 8; i++) {
+      out.push_back(uint8_t(m_snRegs[c][i] & 0xFF));
+      out.push_back(uint8_t(m_snRegs[c][i] >> 8));
+    }
+    out.push_back(m_snLatch[c]);
+  }
+  out.insert(out.end(), m_saaRegs, m_saaRegs + 32);
+  out.push_back(m_saaSelected);
+  out.insert(out.end(), m_oplRegs, m_oplRegs + 256);
+  out.push_back(m_oplSelectedReg);
+}
+
+bool TVCSoundCards::loadState(const uint8_t *p, size_t n)
+{
+  const size_t size = 4 + 2 * 17 + 33 + 257;
+  if (n < size || p[0] != 'S' || p[1] != 'C' || p[2] != 1)
+    return false;
+  m_gcReg = p[3];
+  p += 4;
+  // the SN76489s: every register written again (a latch byte, and the high
+  // bits of a tone), then the latched register once more
+  for (int c = 0; c < 2; c++) {
+    SNG *sng = (SNG*)(c ? m_sngGc : m_sng);
+    uint16_t regs[8];
+    for (int i = 0; i < 8; i++)
+      regs[i] = uint16_t(p[i * 2] | (p[i * 2 + 1] << 8));
+    uint8_t latch = uint8_t(p[16] & 7);
+    p += 17;
+    if (sng) SNG_reset(sng);
+    auto put = [&](uint8_t v) { if (sng) SNG_writeIO(sng, v); snWrite(c, v); };
+    for (int i = 0; i < 8; i++) {
+      put(uint8_t(0x80 | (i << 4) | (regs[i] & 15)));
+      if (!(i & 1) && i != 6)
+        put(uint8_t((regs[i] >> 4) & 0x3F));
+    }
+    put(uint8_t(0x80 | (latch << 4) | (regs[latch] & 15)));
+  }
+  // the SAA1099: its sound enable / reset register (1Ch) last
+  if (m_saa) {
+    SAA1099 *saa = (SAA1099*)m_saa;
+    saa->reset();
+    for (int i = 0; i < 32; i++) {
+      if (i == 0x1C) continue;
+      saa->writeAddress(uint8_t(i));
+      saa->writeData(p[i]);
+    }
+    saa->writeAddress(0x1C);
+    saa->writeData(p[0x1C]);
+    saa->writeAddress(p[32]);
+  }
+  std::memcpy(m_saaRegs, p, 32);
+  m_saaSelected = p[32];
+  p += 33;
+  // the OPL2: all its registers in order (the key-on bits of B0h-B8h after
+  // the frequencies in A0h-A8h)
+  if (m_opl) {
+    OPL3_Reset((opl3_chip*)m_opl, 390625);
+    for (int i = 1; i < 256; i++)
+      OPL3_WriteReg((opl3_chip*)m_opl, uint16_t(i), p[i]);
+  }
+  std::memcpy(m_oplRegs, p, 256);
+  m_oplSelectedReg = p[256];
+  return true;
 }
 
 std::string TVCSoundCards::debugInfo() const
@@ -278,16 +391,26 @@ std::string TVCSoundCards::debugInfo() const
   if (m_gameCardSlot >= 0) {
     std::snprintf(buf, sizeof(buf), "GameCard: %d. port\n", m_gameCardSlot);
     s += buf;
+    if (s_gameCardRom) {
+      std::snprintf(buf, sizeof(buf), "  valódi ROM: vezérlőregiszter %02X (EPROM-lap %d)\n",
+                    m_gcReg, m_gcReg & 7);
+      s += buf;
+    }
   }
   if (m_multiSoundSlot >= 0) {
     std::snprintf(buf, sizeof(buf), "Multichip hangkártya: %d. port\n", m_multiSoundSlot);
     s += buf;
   }
-  std::snprintf(buf, sizeof(buf),
-                "SN76489  hang: %03X %03X %03X  zaj: %X  hangerő (0=max): %X %X %X %X\n",
-                m_snRegs[0], m_snRegs[2], m_snRegs[4], m_snRegs[6],
-                m_snRegs[1], m_snRegs[3], m_snRegs[5], m_snRegs[7]);
-  s += buf;
+  for (int c = 1; c >= 0; c--) {
+    if ((c ? m_gameCardSlot : m_multiSoundSlot) < 0)
+      continue;
+    const uint16_t *r = m_snRegs[c];
+    std::snprintf(buf, sizeof(buf),
+                  "SN76489%s  hang: %03X %03X %03X  zaj: %X  hangerő (0=max): %X %X %X %X\n",
+                  (m_gameCardSlot >= 0 && m_multiSoundSlot >= 0) ? (c ? " (GameCard)" : " (Multichip)") : "",
+                  r[0], r[2], r[4], r[6], r[1], r[3], r[5], r[7]);
+    s += buf;
+  }
   if (m_multiSoundSlot >= 0) {
     s += "SAA1099 ";
     for (int i = 0; i < 32; i++) {

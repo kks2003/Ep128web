@@ -824,12 +824,13 @@ namespace {
     out.insert(out.end(), data.begin(), data.end());
   }
 
-  const uint32_t kChunkCard256 = 1U, kChunk2dfx = 2U;
+  const uint32_t kChunkCard256 = 1U, kChunk2dfx = 2U, kChunkSound = 3U;
 
 }       // namespace
 
 // The state of the expansion cards that ep128emu's snapshots do not have
-// (TVC256k++, 2dfx), for the quick saves. Returns 1 if a file was written,
+// (TVC256k++, 2dfx, the TVC sound cards' chips), for the quick saves (and
+// the reload when the language changes). Returns 1 if a file was written,
 // 0 if there is no such card in the machine, -1 on error.
 EMSCRIPTEN_KEEPALIVE int ep_save_card_state(const char *fileName)
 {
@@ -845,6 +846,12 @@ EMSCRIPTEN_KEEPALIVE int ep_save_card_state(const char *fileName)
     if (data.empty() || !twodfx_emu_save_snapshot(d, &data[0], data.size()))
       return -1;
     putChunk(raw, kChunk2dfx, data);
+  }
+  TVCSoundCards *sc = TVCSoundCards::current;
+  if (machineType == 1 && sc && (sc->isGameCardEnabled() || sc->isMultiSoundEnabled())) {
+    data.clear();
+    sc->saveState(data);
+    putChunk(raw, kChunkSound, data);
   }
   if (raw.empty())
     return 0;
@@ -892,6 +899,11 @@ EMSCRIPTEN_KEEPALIVE int ep_load_card_state(const char *fileName)
       if (!(d && TwoDfx::isEnabled() && twodfx_emu_load_snapshot(d, p, n)))
         ok = false;
       TwoDfx::clearOverlay();
+    }
+    else if (tag == kChunkSound) {
+      TVCSoundCards *sc = TVCSoundCards::current;
+      if (!(machineType == 1 && sc && sc->loadState(p, n)))
+        ok = false;
     }
     pos += n;
   }
@@ -1388,6 +1400,15 @@ EMSCRIPTEN_KEEPALIVE double ep_sd_info(int which)
 
 // the Nano's two EEPROM settings (0: menu at boot, 1: sort order);
 // value < 0: only reads it
+// GameCard: its real EPROM (boot menu and games) on or off; on < 0: only
+// reads it. Takes effect at once (the next reset shows the menu).
+EMSCRIPTEN_KEEPALIVE int ep_gamecard_rom(int on)
+{
+  if (on >= 0)
+    TVCSoundCards::setGameCardRom(on != 0);
+  return TVCSoundCards::gameCardRom() ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE int ep_nanosd_param(int n, int value)
 {
   if (value >= 0)
