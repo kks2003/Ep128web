@@ -12,12 +12,12 @@
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   } catch (e) { }
 </script>
-<link rel="stylesheet" href="style.css?v=202612031443-ee2ba1b">
+<link rel="stylesheet" href="style.css?v=202612042022-9b98101">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#1b1f45">
-<meta name="build" content="202612031443-ee2ba1b">
+<meta name="build" content="202612042022-9b98101">
 </head>
 <body>
 <header id="bar">
@@ -113,7 +113,7 @@
       <a class="item" href="https://github.com/kks2003/Ep128web" target="_blank" rel="noopener">Ep128web a GitHubon</a>
       <a class="item" href="https://github.com/istvan-v/ep128emu" target="_blank" rel="noopener">ep128emu (Varga István)</a>
       <hr>
-      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.03 15:43 · ee2ba1b</small></div>
+      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.04 21:22 · 9b98101</small></div>
     </div></div>
   </nav>
   <div id="quick">
@@ -364,6 +364,7 @@
         <span class="name" id="tvc-defdev-note"></span>
         <label class="slot" title="A TVC256k++ kártya firmware-verziója. A 0.25 javítja a 0.24 hibáit (fájl vége, hozzáfűzés, írás a PSRAM meghajtóra, görgetés, SID reset…); a régebbi programok kipróbálásához a 0.24 is választható. Váltáskor a gép újraindul.">TVC256k++ firmware <select id="card256-fw">
           <option value="25">0.25 (legújabb)</option><option value="24">0.24</option></select></label>
+        <label class="slot check" title="A GameCard valódi EPROM-ja (github.com/dikdom/TVC-GameCard, MIT): bekapcsoláskor menü a kártya 4 játékával (BattleField, Bomberman, Rasterrunner, TVC4Snake; 1–4: indítás, ESC: tovább a BASIC-be). Kikapcsolva a kártya csak a hangchipet és a két joystickot adja. Váltáskor a gép újraindul."><input type="checkbox" id="gamecard-rom"> GameCard: menü és játékok (valódi ROM)</label>
         <button id="tvc-slots-apply" title="A kártyák betöltése és hideg újraindítás">Portok betöltése, újraindítás</button>
         <button id="tvc-slots-default" title="FILE:, VT-DOS, GameCard, üres (betöltés a gombbal)">Alapbeállítás</button>
         <span class="name" id="tvc-slots-note"></span>
@@ -699,12 +700,12 @@
     (Varga István, GPL v2) változatlan forráskódja, WebAssemblyre fordítva.</p>
   </dialog>
 
-<script src="i18n-strings.js?v=202612031443-ee2ba1b"></script>
-<script src="i18n.js?v=202612031443-ee2ba1b"></script>
-<script src="ep128emu.js?v=202612031443-ee2ba1b"></script>
-<script src="screenfx.js?v=202612031443-ee2ba1b"></script>
-<script src="ep-configs.js?v=202612031443-ee2ba1b"></script>
-<script src="ep128.js?v=202612031443-ee2ba1b"></script>
-<script src="ui.js?v=202612031443-ee2ba1b"></script>
+<script src="i18n-strings.js?v=202612042022-9b98101"></script>
+<script src="i18n.js?v=202612042022-9b98101"></script>
+<script src="ep128emu.js?v=202612042022-9b98101"></script>
+<script src="screenfx.js?v=202612042022-9b98101"></script>
+<script src="ep-configs.js?v=202612042022-9b98101"></script>
+<script src="ep128.js?v=202612042022-9b98101"></script>
+<script src="ui.js?v=202612042022-9b98101"></script>
 </body>
 </html>

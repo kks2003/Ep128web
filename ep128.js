@@ -550,6 +550,27 @@
     }
     return v;
   }
+  // the GameCard's real EPROM: its boot menu and games (Expansions tab)
+  const SLOT_GAMECARD = 3;
+  let gameCardRom = false;
+  try { gameCardRom = localStorage.getItem('ep128web.gameCardRom') === '1'; } catch (e) { }
+  function setGameCardRom(on, noReset) {
+    on = !!on;
+    const changed = on !== gameCardRom;
+    gameCardRom = on;
+    try { localStorage.setItem('ep128web.gameCardRom', on ? '1' : '0'); } catch (e) { }
+    if ($('gamecard-rom')) $('gamecard-rom').checked = on;
+    if (api && api.gamecardRom) api.gamecardRom(on ? 1 : 0);
+    if (changed && !noReset && ready && machine && machine.type === 1 && tvcSlotOf(SLOT_GAMECARD) >= 0) {
+      autoTask = null;
+      reset(true);
+      setMessage(on ? T('GameCard: valódi ROM, a menüből 1–4 indít egy játékot, ESC: tovább a BASIC-be')
+                    : T('GameCard: csak a hangchip és a joystickok'));
+    }
+    return on;
+  }
+  // the GameCard's menu waits for a key at a cold start
+  const gameCardMenu = () => gameCardRom && machine && machine.type === 1 && tvcSlotOf(SLOT_GAMECARD) >= 0;
   // after a loaded state: the version it brought
   function syncCard256Fw() {
     if (!api || !api.cardFw) return;
@@ -1483,6 +1504,7 @@
   function applyMachine(m, coldReset) {
     machine = m;
     if (api && api.cardFw) api.cardFw(card256Fw);
+    if (api && api.gamecardRom) api.gamecardRom(gameCardRom ? 1 : 0);
     if (api && api.setTvcBw) api.setTvcBw(tvcBw ? 1 : 0);
     if (m.type === 1 && !m.cart) lastPlainTvc = m.id;
     if (m.custom && m.id !== epCustomId) {
@@ -1992,8 +2014,23 @@ registerProcessor('ep-output', EPOutput);
       // the NanoSD card shows its banner for 2 s at boot (a stable screen
       // too): with it, wait for BASIC's "ok"
       const nano = machine.type === 1 && tvcSlotOf(SLOT_NANOSD) >= 0;
-      const basicUp = nano ? (phaseTime > 1e6 && atPrompt()) || phaseTime > 30e6
-                           : (a.stable >= 25 || phaseTime > 15e6);
+      // the GameCard's menu (its real ROM): ESC goes on to BASIC
+      // (the menu reads the keys only once it is drawn: ESC once a second
+      // until BASIC's "ok")
+      const gcMenu = gameCardMenu();
+      if (gcMenu && !(a.esc > 0) && phaseTime > 1.5e6 && !atPrompt() &&
+          a.t - (a.escLast || 0) > 1e6) {
+        api.setKey(KEYMAP_TVC.Escape, 1);
+        a.esc = a.escLast = a.t;
+      } else if (a.esc > 0 && a.t - a.esc > 150000) {
+        api.setKey(KEYMAP_TVC.Escape, 0);
+        a.esc = -1;
+      }
+      let basicUp;
+      if (nano || gcMenu)               // BASIC's "ok" (the ESC released)
+        basicUp = (phaseTime > 1e6 && atPrompt() && !(a.esc > 0)) || phaseTime > 30e6;
+      else
+        basicUp = a.stable >= 25 || phaseTime > 15e6;
       if (a.bootWait ? phaseTime > a.bootWait : basicUp) {
         a.phase = 'type';
         if (a.prepare) a.prepare();
@@ -4294,6 +4331,8 @@ registerProcessor('ep-output', EPOutput);
     ddShow();
     $('card256-fw').value = String(card256Fw);
     $('card256-fw').onchange = (e) => { setCard256Fw(e.target.value); canvas.focus({ preventScroll: true }); };
+    $('gamecard-rom').checked = gameCardRom;
+    $('gamecard-rom').onchange = (e) => { setGameCardRom(e.target.checked); canvas.focus({ preventScroll: true }); };
     refreshTvcSlotsUI = () => { show(); update(); ddShow(); };
     $('tvc-slots-apply').onclick = () => {
       const p = pending();
@@ -8495,8 +8534,10 @@ registerProcessor('ep-output', EPOutput);
         if (!autoTask && !dbgStopped && emulatedUs - keyAt > 3e6 && atLogo()) {
           keyAt = emulatedUs;
           ownKeys++;
-          keyDown(KEYMAP.Space);
-          keyUp(KEYMAP.Space);
+          // the GameCard's menu goes on to BASIC with ESC
+          const k = gameCardMenu() ? KEYMAP_TVC.Escape : KEYMAP.Space;
+          keyDown(k);
+          keyUp(k);
         }
         await sleepMs(50);
       }
@@ -9422,6 +9463,7 @@ ep.log('CTRL+ESC megnyomva');`)
       usbChdir: c('ep_usb_chdir', 'number', ['string']),
       usbInfo: c('ep_usb_info', 'number', ['number']),
       setTvcExtJoy: c('ep_set_tvc_ext_joy', null, ['number', 'number']),
+      gamecardRom: c('ep_gamecard_rom', 'number', ['number']),
       setTvcBw: c('ep_set_tvc_bw', null, ['number']),
       getTvcBw: c('ep_get_tvc_bw', 'number', []),
       set2dfx: c('ep_set_2dfx', null, ['number']),
