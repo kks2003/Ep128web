@@ -3,6 +3,8 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
+#include <cstddef>
 
 class TVCSoundCards {
 public:
@@ -33,6 +35,12 @@ public:
   static void setGameCardRom(bool on) { s_gameCardRom = on; }
   static bool gameCardRom() { return s_gameCardRom; }
 
+  // the chips' registers (and the GameCard's control register) for the
+  // quick saves, which ep128emu's snapshots do not have: loadState() writes
+  // them into the chips again (after the snapshot)
+  void saveState(std::vector<uint8_t> &out) const;
+  bool loadState(const uint8_t *p, size_t n);
+
   // debugger: the chips' registers as written by the programs
   std::string debugInfo() const;
   static TVCSoundCards *current;        // the cards of the running TVC
@@ -51,13 +59,14 @@ private:
   void *m_saa; // SAA1099*
 
   uint8_t m_oplSelectedReg;
-  // register shadows for the debugger
-  uint16_t m_snRegs[8];                 // tone 0, vol 0, tone 1, ..., noise, vol 3
-  uint8_t m_snLatch;
+  // register shadows (debugger, quick saves): [0] the Multichip Soundcard's
+  // SN76489, [1] the GameCard's
+  uint16_t m_snRegs[2][8];              // tone 0, vol 0, tone 1, ..., noise, vol 3
+  uint8_t m_snLatch[2];
   uint8_t m_saaRegs[32];
   uint8_t m_saaSelected;
   uint8_t m_oplRegs[256];
-  void snWrite(uint8_t val);
+  void snWrite(int chip, uint8_t val);
 
   int gameCardPort() const;
   int multiSoundPort() const;
