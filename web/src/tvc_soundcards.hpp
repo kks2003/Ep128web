@@ -27,9 +27,9 @@ public:
   void reset();
 
   // GameCard with its real EPROM (tvc_gamecard_rom.cpp): the boot menu and
-  // the games, eight 8 kB pages chosen by the control register at +0Fh
-  // (bits 0-2; bit 3 turns on the SN76489's clock), 07h after a reset.
-  // Off: a ROM with only the card's ID, and the sound chip always runs.
+  // the games, eight 8 kB pages chosen by bits 0-2 of the control register
+  // at +0Fh (07h after a reset). Off: a ROM with only the card's ID. The
+  // sound chip always runs (see handleWrite).
   static void setGameCardRom(bool on) { s_gameCardRom = on; }
   static bool gameCardRom() { return s_gameCardRom; }
 
