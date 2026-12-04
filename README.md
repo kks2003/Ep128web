@@ -447,6 +447,20 @@ kártya ugyanaz a floppy-csatoló, mint a VT-DOS, az UPM-kompatibilis ROM-mal
 életbe (a kártyák ROM-jai betöltődnek, a gép hidegen újraindul); a beállítást a
 böngésző megjegyzi.
 
+**GameCard menü és játékok.** A Bővítők fülön a „GameCard: menü és játékok
+(valódi ROM)” bekapcsolásával a GameCard a valódi kártya EPROM-ját kapja
+([dikdom/TVC-GameCard](https://github.com/dikdom/TVC-GameCard), MIT;
+`web/src/tvc_gamecard_rom.cpp`, `scripts/extract_gamecard_rom.py`). Hidegindításkor
+a kártya menüje jelenik meg 4 játékkal (1 BattleField, 2 Bomberman, 3
+RasterRunner, 4 TVC4Snake, mind 4 játékos), az ESC továbblép a BASIC-be. A
+64 KB-os EPROM-ból a `+$0F` port vezérlőregisztere (0–2. bit) választja a
+látható 8 KB-os lapot, a 3. bitje kapcsolja a hangchip órajelét (bekapcsoláskor
+ki van kapcsolva, a programok kapcsolják be), mint a valódi kártyán.
+Kikapcsolva a kártya csak a hangchipet és a két joystickot adja, és a hangchip
+mindig szól. Programindításkor (ráhúzás, katalógus) az oldal ESC-cel továbblép a
+menün. A GameCard hangchipje a TVC 3,125 MHz-es órajelét kapja (a Multichip
+Soundcardé 3,58 MHz).
+
 Minden kártya a saját portjának címein jelenik meg: I/O portok `$10 + $10·n`-től,
 IOMEM-lap `n` (a `$03` port 6–7. bitje), a `$5A` porton a kártyaazonosító (a
 VT-DOS 2-es, „DISK”, minden más 3-as, „MOPS” fejléces ROM-mal). A TVC IOS a

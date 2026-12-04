@@ -26,6 +26,13 @@ public:
   void renderAudio(int32_t &outLeft, int32_t &outRight);
   void reset();
 
+  // GameCard with its real EPROM (tvc_gamecard_rom.cpp): the boot menu and
+  // the games, eight 8 kB pages chosen by the control register at +0Fh
+  // (bits 0-2; bit 3 turns on the SN76489's clock), 07h after a reset.
+  // Off: a ROM with only the card's ID, and the sound chip always runs.
+  static void setGameCardRom(bool on) { s_gameCardRom = on; }
+  static bool gameCardRom() { return s_gameCardRom; }
+
   // debugger: the chips' registers as written by the programs
   std::string debugInfo() const;
   static TVCSoundCards *current;        // the cards of the running TVC
@@ -36,7 +43,10 @@ private:
   uint8_t m_joy3State;
   uint8_t m_joy4State;
 
-  void *m_sng; // SNG* from emu76489
+  void *m_sng; // SNG* from emu76489 (Multichip Soundcard, 3.579545 MHz)
+  void *m_sngGc; // the GameCard's SN76489: the TVC's 3.125 MHz clock
+  uint8_t m_gcReg; // the GameCard's control register
+  static bool s_gameCardRom;
   void *m_opl; // opl3_chip* from Nuked-OPL3
   void *m_saa; // SAA1099*
 

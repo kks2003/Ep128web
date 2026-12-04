@@ -364,6 +364,7 @@
         <span class="name" id="tvc-defdev-note"></span>
         <label class="slot" title="A TVC256k++ kártya firmware-verziója. A 0.25 javítja a 0.24 hibáit (fájl vége, hozzáfűzés, írás a PSRAM meghajtóra, görgetés, SID reset…); a régebbi programok kipróbálásához a 0.24 is választható. Váltáskor a gép újraindul.">TVC256k++ firmware <select id="card256-fw">
           <option value="25">0.25 (legújabb)</option><option value="24">0.24</option></select></label>
+        <label class="slot check" title="A GameCard valódi EPROM-ja (github.com/dikdom/TVC-GameCard, MIT): bekapcsoláskor menü a kártya 4 játékával (BattleField, Bomberman, Rasterrunner, TVC4Snake; 1–4: indítás, ESC: tovább a BASIC-be). Kikapcsolva a kártya csak a hangchipet és a két joystickot adja. Váltáskor a gép újraindul."><input type="checkbox" id="gamecard-rom"> GameCard: menü és játékok (valódi ROM)</label>
         <button id="tvc-slots-apply" title="A kártyák betöltése és hideg újraindítás">Portok betöltése, újraindítás</button>
         <button id="tvc-slots-default" title="FILE:, VT-DOS, GameCard, üres (betöltés a gombbal)">Alapbeállítás</button>
         <span class="name" id="tvc-slots-note"></span>

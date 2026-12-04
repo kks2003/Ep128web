@@ -6,6 +6,9 @@
 #include <cstdio>
 
 TVCSoundCards *TVCSoundCards::current = nullptr;
+bool TVCSoundCards::s_gameCardRom = false;
+
+extern const uint8_t tvc_gamecard_rom_data[65536];
 
 TVCSoundCards::TVCSoundCards()
   : m_gameCardSlot(-1),
@@ -13,6 +16,8 @@ TVCSoundCards::TVCSoundCards()
     m_joy3State(0xFF),
     m_joy4State(0xFF),
     m_sng(nullptr),
+    m_sngGc(nullptr),
+    m_gcReg(0x07),
     m_opl(nullptr),
     m_saa(nullptr),
     m_oplSelectedReg(0),
@@ -24,6 +29,7 @@ TVCSoundCards::TVCSoundCards()
   std::memset(m_saaRegs, 0, sizeof(m_saaRegs));
   std::memset(m_oplRegs, 0, sizeof(m_oplRegs));
   m_sng = (void*)SNG_new(3579545, 390625);
+  m_sngGc = (void*)SNG_new(3125000, 390625);
   opl3_chip *opl = new opl3_chip();
   OPL3_Reset(opl, 390625);
   m_opl = (void*)opl;
@@ -37,6 +43,10 @@ TVCSoundCards::~TVCSoundCards()
   if (m_sng) {
     SNG_delete((SNG*)m_sng);
     m_sng = nullptr;
+  }
+  if (m_sngGc) {
+    SNG_delete((SNG*)m_sngGc);
+    m_sngGc = nullptr;
   }
   if (m_opl) {
     delete (opl3_chip*)m_opl;
@@ -69,6 +79,8 @@ void TVCSoundCards::setExtJoyState(int joyIndex, uint8_t state)
 void TVCSoundCards::reset()
 {
   if (m_sng) SNG_reset((SNG*)m_sng);
+  if (m_sngGc) SNG_reset((SNG*)m_sngGc);
+  m_gcReg = 0x07;                       // the reset sets xxxx0111
   if (m_opl) OPL3_Reset((opl3_chip*)m_opl, 390625);
   if (m_saa) ((SAA1099*)m_saa)->reset();
   m_oplSelectedReg = 0;
@@ -77,7 +89,7 @@ void TVCSoundCards::reset()
 }
 
 // I/O ports of extension slot n are 0x10 + 0x10 * n .. 0x1F + 0x10 * n.
-// GameCard:  +0: SN76489, +2/+3: joystick 3/4 (read)
+// GameCard:  +0: SN76489, +2/+3: joystick 3/4 (read), +0Fh: control register
 // MultiSound: +0: SN76489, +2/+3: SAA1099 data/address, +4/+5: OPL2
 int TVCSoundCards::gameCardPort() const
 {
@@ -95,8 +107,15 @@ bool TVCSoundCards::handleWrite(uint16_t addr, uint8_t val)
 
   int gc = gameCardPort();
   if (gc >= 0 && addr == gc) {
-    if (m_sng) SNG_writeIO((SNG*)m_sng, val);
+    // with the real card, the chip takes no command while its clock is off
+    if (s_gameCardRom && !(m_gcReg & 0x08))
+      return true;
+    if (m_sngGc) SNG_writeIO((SNG*)m_sngGc, val);
     snWrite(val);
+    return true;
+  }
+  if (gc >= 0 && addr == gc + 0x0F) {   // control register (write only)
+    m_gcReg = val;
     return true;
   }
 
@@ -208,7 +227,10 @@ bool TVCSoundCards::handleSlotROMRead(uint16_t addr, uint16_t slotPaging, uint8_
   int slot = int(slotPaging >> 14);
   uint16_t offset = addr & 0x3FFF;
   if (slot == m_gameCardSlot) {
-    val = makeROMByte("JOY+SN", 6, offset);
+    if (s_gameCardRom)                  // the EPROM page chosen by bits 0-2
+      val = tvc_gamecard_rom_data[(uint32_t(m_gcReg & 0x07) << 13) | (addr & 0x1FFF)];
+    else
+      val = makeROMByte("JOY+SN", 6, offset);
     return true;
   }
   if (slot == m_multiSoundSlot) {
@@ -225,16 +247,22 @@ void TVCSoundCards::renderAudio(int32_t &outLeft, int32_t &outRight)
   if (m_gameCardSlot < 0 && m_multiSoundSlot < 0)
     return;
 
-  // SN76489 (used by GameCard and Multichip Soundcard)
-  if (m_sng) {
-    int16_t sngSample = SNG_calc((SNG*)m_sng);
-    int32_t sngLevel = int32_t(sngSample) * 2;
-    outLeft += sngLevel;
-    outRight += sngLevel;
+  // SN76489 of the GameCard (silent while the real card stops its clock)
+  if (m_gameCardSlot >= 0 && m_sngGc) {
+    int16_t sngSample = SNG_calc((SNG*)m_sngGc);
+    if (!s_gameCardRom || (m_gcReg & 0x08)) {
+      outLeft += int32_t(sngSample) * 2;
+      outRight += int32_t(sngSample) * 2;
+    }
   }
 
-  // SAA1099 & OPL2 (Multichip Soundcard)
+  // SAA1099 & OPL2 (Multichip Soundcard), and its SN76489
   if (m_multiSoundSlot >= 0) {
+    if (m_sng) {
+      int32_t sngLevel = int32_t(SNG_calc((SNG*)m_sng)) * 2;
+      outLeft += sngLevel;
+      outRight += sngLevel;
+    }
     if (m_saa) {
       int32_t saaL = 0, saaR = 0;
       ((SAA1099*)m_saa)->render(saaL, saaR);
@@ -278,6 +306,11 @@ std::string TVCSoundCards::debugInfo() const
   if (m_gameCardSlot >= 0) {
     std::snprintf(buf, sizeof(buf), "GameCard: %d. port\n", m_gameCardSlot);
     s += buf;
+    if (s_gameCardRom) {
+      std::snprintf(buf, sizeof(buf), "  valódi ROM: vezérlőregiszter %02X (EPROM-lap %d, hangchip %s)\n",
+                    m_gcReg, m_gcReg & 7, (m_gcReg & 8) ? "be" : "ki");
+      s += buf;
+    }
   }
   if (m_multiSoundSlot >= 0) {
     std::snprintf(buf, sizeof(buf), "Multichip hangkártya: %d. port\n", m_multiSoundSlot);

@@ -1388,6 +1388,15 @@ EMSCRIPTEN_KEEPALIVE double ep_sd_info(int which)
 
 // the Nano's two EEPROM settings (0: menu at boot, 1: sort order);
 // value < 0: only reads it
+// GameCard: its real EPROM (boot menu and games) on or off; on < 0: only
+// reads it. Takes effect at once (the next reset shows the menu).
+EMSCRIPTEN_KEEPALIVE int ep_gamecard_rom(int on)
+{
+  if (on >= 0)
+    TVCSoundCards::setGameCardRom(on != 0);
+  return TVCSoundCards::gameCardRom() ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE int ep_nanosd_param(int n, int value)
 {
   if (value >= 0)
