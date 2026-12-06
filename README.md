@@ -454,11 +454,11 @@ böngésző megjegyzi.
 a kártya menüje jelenik meg 4 játékkal (1 BattleField, 2 Bomberman, 3
 RasterRunner, 4 TVC4Snake, mind 4 játékos), az ESC továbblép a BASIC-be. A
 64 KB-os EPROM-ból a `+$0F` port vezérlőregisztere (0–2. bit) választja a
-látható 8 KB-os lapot, mint a valódi kártyán. (A regiszter 3. bitje a kártyán
-a hangchip órajelét kapuzza; ezt az emulátor nem utánozza, a hangchip mindig
-szól, mert a kártya leírása szerint a menüből ESC-cel kilépve betöltött
-programok – pl. a regisztert nem író Barbarian – is használhatják.)
-Kikapcsolva a kártya csak a hangchipet és a két joystickot adja. Programindításkor (ráhúzás, katalógus) az oldal ESC-cel továbblép a
+látható 8 KB-os lapot. Kikapcsolva a kártya csak a hangchipet és a két
+joystickot adja (menü és játékok nélkül). A regiszter 3. bitje mindkét esetben
+a hangchip órajelét kapcsolja, mint a valódi kártyán: reset után ki van
+kapcsolva, a programnak kell bekapcsolnia (a kártya játékai megteszik;
+amelyik program nem, az a valódi kártyán is néma). Programindításkor (ráhúzás, katalógus) az oldal ESC-cel továbblép a
 menün. A GameCard hangchipje a TVC 3,125 MHz-es órajelét kapja (a Multichip
 Soundcardé 3,58 MHz).
 
