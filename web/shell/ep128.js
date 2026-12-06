@@ -2103,30 +2103,87 @@ registerProcessor('ep-output', EPOutput);
     try { M.FS.mkdir(path); } catch (e) { }
   }
 
-  // the FILE: directory; the programs can be started with a click
+  // the FILE: directory; the programs can be started with a click, every
+  // file can be downloaded (⤓), e.g. what a program saved there
+  let filesListKey = '';
   function listFiles() {
     const names = M.FS.readdir('/files').filter((n) => n !== '.' && n !== '..').sort();
+    filesListKey = names.join('/');
     const list = $('files-list');
     list.textContent = names.length ? '' : T('üres');
     names.forEach((n, i) => {
       if (i) list.append(', ');
-      if (!isStartable(n)) { list.append(n); return; }
-      const b = document.createElement('a');
-      b.href = '#';
-      b.className = 'file-start';
-      b.textContent = n;
-      b.title = T('Indítás');
-      b.onclick = (e) => {
+      if (!isStartable(n)) {
+        list.append(n);
+      } else {
+        const b = document.createElement('a');
+        b.href = '#';
+        b.className = 'file-start';
+        b.textContent = n;
+        b.title = T('Indítás');
+        b.onclick = (e) => {
+          e.preventDefault();
+          if (!ready) return;
+          resumeAudio();
+          // every file in FILE: goes along (e.g. to the TVC256k++ PSRAM drive)
+          lastStoredFiles = names.slice();
+          startProgram(n);
+          canvas.focus({ preventScroll: true });
+        };
+        list.append(b);
+      }
+      const d = document.createElement('a');
+      d.href = '#';
+      d.className = 'file-get';
+      d.textContent = '⤓';
+      d.title = T('Letöltés') + ': ' + n;
+      d.setAttribute('aria-label', d.title);
+      d.onclick = (e) => {
         e.preventDefault();
-        if (!ready) return;
-        resumeAudio();
-        // every file in FILE: goes along (e.g. to the TVC256k++ PSRAM drive)
-        lastStoredFiles = names.slice();
-        startProgram(n);
-        canvas.focus({ preventScroll: true });
+        try { download(M.FS.readFile('/files/' + n), n); } catch (err) { listFiles(); }
       };
-      list.append(b);
+      list.append('\u00a0', d);
     });
+  }
+
+  // the listing follows what the running program writes to FILE:
+  function refreshFilesList() {
+    if (!M) return;
+    let names;
+    try { names = M.FS.readdir('/files').filter((n) => n !== '.' && n !== '..').sort(); } catch (e) { return; }
+    if (names.join('/') !== filesListKey) listFiles();
+  }
+
+  // files dropped together with a program, but not startable themselves
+  // (e.g. a .pt3 with PT3PLAY.COM): the first FILE: open with an empty name
+  // gets them, one by one, without asking
+  let pickQueue = [];
+
+  // a program opens a file on FILE: with an empty name (ep128emu's desktop
+  // version shows a file selector then, e.g. for PT3PLAY.COM): the next
+  // dropped data file, else the user names one (the machine waits meanwhile)
+  function pickFileForMachine() {
+    let names = [];
+    try { names = M.FS.readdir('/files').filter((n) => n !== '.' && n !== '..').sort(); } catch (e) { }
+    let name = '';
+    while (pickQueue.length && !name) {
+      const q = pickQueue.shift();
+      if (names.includes(q)) name = q;
+    }
+    if (!name) {
+      releaseAllKeys();
+      const data = names.filter((n) => !isStartable(n));
+      const answer = window.prompt(
+        T('A program egy fájlt kér a FILE: eszközről. Add meg a nevét (Mégse: nem ad fájlt):') +
+        (names.length ? '\n\n' + names.join(', ') : ''),
+        data.length === 1 ? data[0] : '');
+      releaseAllKeys();
+      const a = (answer || '').trim();
+      if (a) name = names.find((n) => n.toLowerCase() === a.toLowerCase()) || hostName(a);
+    }
+    if (name) setMessage(T('FILE: fájl a programnak: ') + name);
+    M.ccall('ep_file_pick_result', null, ['string'], [name]);
+    setTimeout(refreshFilesList, 0);
   }
 
   function download(bytes, name) {
@@ -2970,6 +3027,7 @@ registerProcessor('ep-output', EPOutput);
       stored.push(name);
       if (isStartable(name)) startable.push(name);
     }
+    pickQueue = startable.length ? stored.filter((n) => !isStartable(n)) : [];
     listFiles();
     // a single file is started even if its extension is not a known one
     return (startable.length === 0 && stored.length === 1) ? stored : startable;
@@ -9369,6 +9427,8 @@ ep.log('CTRL+ESC megnyomva');`)
       print: (s) => console.log(s),
       printErr: (s) => console.warn(s)
     });
+    M.epPickFile = pickFileForMachine;
+    setInterval(refreshFilesList, 2000);
     const c = (name, ret, args) => M.cwrap(name, ret, args);
     // TVC snapshots keep only the upper half of segments 2 and 4, but the
     // extension ROM and the FILE: card's ROM are in their lower half: they are

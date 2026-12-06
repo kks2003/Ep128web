@@ -284,7 +284,14 @@ A lemezképeket és a kiválasztott helyeket a böngésző megjegyzi (IndexedDB)
 
 A FILE: panel Betöltés… gombja a fájlokat (ZIP-et kibontva) csak a `FILE:` eszközre
 másolja, indítás nélkül; a listában az indítható programok neve kattintható, a
-kattintás elindítja a programot.
+kattintás elindítja a programot. Minden fájl mellett a ⤓ letölti a fájlt (például
+amit egy program a `FILE:` eszközre mentett; a lista követi a változásokat).
+
+Ha egy program üres névvel nyit meg fájlt a `FILE:` eszközön (az asztali
+ep128emu ilyenkor fájlválasztót mutat; ilyen például a PT3PLAY.COM), a programmal
+együtt ráhúzott, magukban nem indítható fájlokat kapja meg sorban (pl.
+`PT3PLAY.COM` + `zene.pt3`), ezek után pedig egy kérdezőablakban lehet megadni a
+`FILE:` eszközön lévő fájlok egyikének nevét (Mégse: nem kap fájlt).
 
 ### Utántöltős programok
 

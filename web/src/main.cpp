@@ -411,6 +411,29 @@ EMSCRIPTEN_KEEPALIVE const char *ep_last_error()
 }
 
 // machine type 0: Enterprise 128, 1: Videoton TVC
+// A program that opens a file on the FILE: device with an empty name (e.g.
+// PT3PLAY.COM) gets it from the user: ep128emu's desktop version shows a file
+// selector there. The page answers through ep_file_pick_result() while its
+// Module.epPickFile() runs (synchronously, with the machine stopped).
+static std::string filePickResult;
+
+EMSCRIPTEN_KEEPALIVE void ep_file_pick_result(const char *name)
+{
+  filePickResult = (name ? name : "");
+}
+
+static void webFileNameCallback(void *userData, std::string& fileName)
+{
+  (void) userData;
+  filePickResult.clear();
+  EM_ASM({ if (Module.epPickFile) Module.epPickFile(); });
+  fileName.clear();
+  if (filePickResult.empty())
+    return;                             // cancelled: invalid file name error
+  fileName = std::string("/files/") + filePickResult;
+  filePickResult.clear();
+}
+
 EMSCRIPTEN_KEEPALIVE int ep_set_machine_type(int type)
 {
   try {
@@ -462,6 +485,7 @@ EMSCRIPTEN_KEEPALIVE int ep_set_machine_type(int type)
     vm->setEnableDisplay(true);
     vm->setEnableAudioOutput(true);
     vm->setWorkingDirectory("/files");
+    vm->setFileNameCallback(&webFileNameCallback, (void *) 0);
     vm->setEnableFileIO(true);
     vm->setDefaultTapeSampleRate(48000L);
     return 0;
