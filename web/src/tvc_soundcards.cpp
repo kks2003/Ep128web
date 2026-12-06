@@ -116,10 +116,11 @@ bool TVCSoundCards::handleWrite(uint16_t addr, uint8_t val)
 
   int gc = gameCardPort();
   if (gc >= 0 && addr == gc) {
-    // (bit 3 of the control register gates the chip's clock on the card,
-    // but its documentation says that programs loaded after ESC in the
-    // menu can use the chip, and e.g. Barbarian never writes the register:
-    // the chip always runs here)
+    // bit 3 of the control register gates the chip's clock: while it is
+    // off (after a reset), the chip takes no command; a program has to turn
+    // it on, as on the card
+    if (!(m_gcReg & 0x08))
+      return true;
     if (m_sngGc) SNG_writeIO((SNG*)m_sngGc, val);
     snWrite(1, val);
     return true;
@@ -257,11 +258,13 @@ void TVCSoundCards::renderAudio(int32_t &outLeft, int32_t &outRight)
   if (m_gameCardSlot < 0 && m_multiSoundSlot < 0)
     return;
 
-  // SN76489 of the GameCard
+  // SN76489 of the GameCard (silent while the real card stops its clock)
   if (m_gameCardSlot >= 0 && m_sngGc) {
     int32_t sngLevel = int32_t(SNG_calc((SNG*)m_sngGc)) * 2;
-    outLeft += sngLevel;
-    outRight += sngLevel;
+    if (m_gcReg & 0x08) {
+      outLeft += sngLevel;
+      outRight += sngLevel;
+    }
   }
 
   // SAA1099 & OPL2 (Multichip Soundcard), and its SN76489
@@ -391,11 +394,9 @@ std::string TVCSoundCards::debugInfo() const
   if (m_gameCardSlot >= 0) {
     std::snprintf(buf, sizeof(buf), "GameCard: %d. port\n", m_gameCardSlot);
     s += buf;
-    if (s_gameCardRom) {
-      std::snprintf(buf, sizeof(buf), "  valódi ROM: vezérlőregiszter %02X (EPROM-lap %d)\n",
-                    m_gcReg, m_gcReg & 7);
-      s += buf;
-    }
+    std::snprintf(buf, sizeof(buf), "  vezérlőregiszter %02X (%sEPROM-lap %d, hangchip %s)\n",
+                  m_gcReg, s_gameCardRom ? "valódi ROM, " : "", m_gcReg & 7, (m_gcReg & 8) ? "be" : "ki");
+    s += buf;
   }
   if (m_multiSoundSlot >= 0) {
     std::snprintf(buf, sizeof(buf), "Multichip hangkártya: %d. port\n", m_multiSoundSlot);
