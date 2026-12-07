@@ -1711,6 +1711,29 @@ EMSCRIPTEN_KEEPALIVE const char *ep_dbg_disasm(int addr, int count)
   return out.c_str();
 }
 
+// 'count' lines from the physical address 'phys' (segment * 16384 + offset),
+// whatever the paging, shown at the CPU address 'base' (where the segment
+// runs): the addresses and the relative jumps' targets are base-relative
+EMSCRIPTEN_KEEPALIVE const char *ep_dbg_disasm_phys(int phys, int count, int base)
+{
+  static std::string out;
+  out.clear();
+  uint32_t  a = uint32_t(phys) & 0x3FFFFFU;
+  std::string line;
+  for (int i = 0; i < count; i++) {
+    line.clear();
+    uint32_t  nx = vm->disassembleInstruction(line, a, false,
+                                              int32_t(base) - int32_t(phys)) & 0x3FFFFFU;
+    char  buf[16];
+    std::snprintf(buf, sizeof(buf), "%06X\n", (unsigned int) nx);
+    out += line;
+    out += '\t';
+    out += buf;                         // the physical address of the next one
+    a = nx;
+  }
+  return out.c_str();
+}
+
 // memory of the debugger's memory view: 0: CPU address, 1: physical
 // (segment * 16384 + offset), 2: 2dfx resource RAM, 3: TVC256k++ PSRAM
 static int debugMemRead(int src, uint32_t a)

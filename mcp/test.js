@@ -67,6 +67,15 @@ try {
   await call('load_sym', { file: symFile });
   check(/START:/.test(await call('disassemble', { address: 'START', lines: 4 })), 'labels in the disassembly');
   check(/21 00 70/.test(await call('read_memory', { address: 'START', length: 3 })), 'read_memory with a symbol');
+  // a segment whatever the paging: the segment of page 1 (6000) gives the
+  // same as the CPU address; a range and a whole segment to a file
+  const seg1 = (await call('eval_js', { code: 'return ep.regs().pages[1].toString(16)' })).trim().replace(/"/g, '');
+  check(/6006  77/.test(await call('disassemble', { address: seg1 + ':2000', to: seg1 + ':200A' })) &&
+        /LOOP:/.test(await call('disassemble', { address: seg1 + ':2000', to: seg1 + ':200A' })), 'disassemble seg:offset range with labels');
+  const disFile = path.join(profile, 'seg.asm');
+  await call('disassemble', { segment: seg1, file: disFile });
+  const disText = fs.readFileSync(disFile, 'utf8');
+  check(/^  4000 /.test(disText) && /6006  77/.test(disText), 'disassemble a whole segment to a file');
   await call('debug_control', { action: 'pause' });
   await call('eval_js', { code: 'ep.setReg("PC", ep.sym("START")); ep.cont(); return ep.regs().PC;' });
   // 10 + 7 + 4 + 255 * (7 + 4 + 13) + (7 + 4 + 8) = 6160 T, no wait states in RAM

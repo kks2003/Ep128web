@@ -121,7 +121,11 @@ background tab), unless manual mode is on.
 | `ep.addr(a)` | The CPU address of `a`. Everywhere a CPU address is taken (peek, poke, read, disasm, assemble, bp, runTo, measure, trace) it can be a number, hex text (`'C000'`, `'0xC000'`), a symbol or symbol±offset (`'LOOP+2'`) |
 | `ep.read(addr, n, src, page)` | `n` bytes; `src` 0 / `'cpu'` = CPU address (default), 1 / `'phys'` = physical address (segment × 16384 + offset), `'vid'` = the video memory whatever the paging (TVC: offset 0–3FFF in video page `page` 0–3, default the page shown; Enterprise: the video address 0–FFFF, segments FCh–FFh), 2 / `'2dfx'` = 2dfx resource RAM, 3 / `'psram'` = TVC256k++ PSRAM, 4 / `'cardram'` = TVC256k++ card RAM |
 | `ep.out(port, v)` | Writes an I/O port |
-| `ep.disasm(a, n)` | `n` lines of disassembly (with labels: `LOOP:   6006  77  LD (HL), A`) |
+| `ep.disasm(a, n)` | `n` lines of disassembly (with labels: `LOOP:   6006  77  LD (HL), A`). `a` can also be `'seg:offset'` (`'FF:1000'`): that segment whatever the paging, shown at the CPU address where it runs (see `disasmRange`) |
+| `ep.disasmRange(from, to, opts)` | The disassembly from `from` to `to` (inclusive), labels on lines of their own: both CPU addresses / symbols, or both `'seg:offset'` of the same segment. `opts`: `org` (the CPU address where the segment runs; default: where it is paged in now, else Enterprise segment 0 at 0000 and the others at C000, TVC 0000), `max` (instructions, default 100000), `file` (downloads it as this file and returns the line count) |
+| `ep.disasmSegment(seg, opts)` | A whole segment (offsets 0000–3FFF), as `disasmRange` |
+| `ep.disasmAll(opts)` | Every segment that holds something (not all FFh), each after a `; ===== segment XXh at YYYY =====` line; `opts`: `segments` (a list instead), `file` |
+| `ep.usedSegments()` | The segments that hold something (missing segments read FFh) |
 | `ep.assemble(a, text)` | Assembles one instruction (e.g. `'LD A,5'`) to `a`; returns the next address |
 | `ep.bp(addr, cond)` | Execution breakpoint: `0xC000`, `'C000'`, a range `'C000-FFFF'`, a segment `'FF:0000-3FFF'`; optional condition |
 | `ep.watch(type, addr, cond)` | Watchpoint: `type` `'r'`, `'w'`, `'rw'`, `'ior'`, `'iow'`, `'iorw'` |

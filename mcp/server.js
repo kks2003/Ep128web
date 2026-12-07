@@ -464,10 +464,41 @@ server.registerTool('write_memory', {
 
 server.registerTool('disassemble', {
   title: 'Disassemble',
-  description: 'Z80 disassembly with labels, from a CPU address (default: PC).',
-  inputSchema: { address: num.optional(), lines: z.number().int().min(1).max(500).optional() }
-}, async ({ address, lines }) => {
-  return text((await inPage(([a, n]) => ep.disasm(a === null ? ep.regs().PC : a, n), [address === undefined ? null : await toAddr(address), lines || 20])).join('\n'));
+  description: 'Z80 disassembly with labels. address: a CPU address (default: PC) or "seg:offset" (e.g. "FF:0000": ' +
+    'that segment whatever the paging); with to: the range address..to (inclusive; both seg:offset of the same segment, ' +
+    'or both CPU addresses); segment: a whole segment (offsets 0000-3FFF); all: every segment that holds something ' +
+    '(not all FFh), each after a "; ===== segment XXh at YYYY =====" line. A segment is shown at the CPU address where it ' +
+    'runs (org): where it is paged in now, else Enterprise segment 0 at 0000 and the others at C000, TVC 0000; org ' +
+    'overrides it. file: writes the result to this local file (needed for more than 3000 lines) and returns a summary.',
+  inputSchema: {
+    address: num.optional().describe('CPU address, symbol, or "seg:offset" such as "FF:1000"'),
+    lines: z.number().int().min(1).max(500).optional().describe('without to / segment / all: instructions (default 20)'),
+    to: num.optional().describe('end of the range (inclusive)'),
+    segment: z.union([z.number().int().min(0).max(255), z.string()]).optional().describe('a whole segment, e.g. 0 or "FF"'),
+    all: z.boolean().optional().describe('every segment that holds something'),
+    org: num.optional().describe('the CPU address where the segment runs (C000, 4000...)'),
+    file: z.string().optional().describe('local file to write the disassembly to')
+  }
+}, async ({ address, lines, to, segment, all, org, file }) => {
+  const a = address === undefined ? null : (typeof address === 'number' ? address : String(address));
+  const o = org === undefined ? undefined : toNum(org);
+  const out = await inPage(([a, n, to, seg, all, org]) => {
+    const opts = { org: org === null ? undefined : org };
+    if (all) return ep.disasmAll();
+    if (seg !== null) return ep.disasmSegment(seg, opts);
+    if (to !== null) return ep.disasmRange(a === null ? ep.regs().PC : a, to, opts);
+    return ep.disasm(a === null ? ep.regs().PC : a, n);
+  }, [a, lines || 20, to === undefined ? null : (typeof to === 'number' ? to : String(to)),
+      segment === undefined ? null : (typeof segment === 'number' ? segment : String(segment)), !!all, o === undefined ? null : o]);
+  if (file) {
+    const f = expandHome(file);
+    await fs.writeFile(f, out.join('\n') + '\n');
+    return text(out.length + ' lines written to ' + f + (out.length ? '\nfirst lines:\n' + out.slice(0, 5).join('\n') : ''));
+  }
+  if (out.length > 3000) {
+    return text(out.slice(0, 3000).join('\n') + '\n... ' + (out.length - 3000) + ' more lines: give file to get all of them');
+  }
+  return text(out.join('\n'));
 });
 
 server.registerTool('breakpoint', {
