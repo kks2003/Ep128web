@@ -415,7 +415,7 @@ A fejléc **🐞 Debugger** gombja nyitja meg a képernyő alatti panelt.
 - Lua 5.3.6 (`web/src/lua`, MIT), a szkriptmotor az ep128emu `script.cpp`-je (`patches/zzzzzz-luascript.patch`, `web/src/webscript.cpp`).
 
 **Szkript (JavaScript)**
-- Gép: `regs`, `setReg`, `peek`/`peek16`/`poke`, `read`, `out`, `disasm`, `assemble`, `reset`, `time`.
+- Gép: `regs`, `setReg`, `peek`/`peek16`/`poke`, `read`, `out`, `disasm` (`'FF:0000'`: szegmens lapozástól függetlenül), `disasmRange`, `disasmSegment`, `disasmAll` (fájlba is), `assemble`, `reset`, `time`.
 - Töréspontok és futás: `bp`, `watch`, `clearBps`, `pause`, `step`, `stepOver`, `cont`, `runTo`, `monitor`.
 - `onBreak(fn)`: minden megálláskor fut; `true` visszatérési értékkel továbbengedi a gépet (naplózás megállás nélkül).
 - `onFrame(fn)`: minden képkocka után fut, pl. érték rögzítése (`ep.onFrame(() => ep.poke(cím, 5))`).

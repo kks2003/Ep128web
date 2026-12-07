@@ -5695,6 +5695,96 @@ registerProcessor('ep-output', EPOutput);
       .map((text) => ({ addr: parseInt(text.trim().slice(0, 4), 16), text: dbgFixText(text.replace(/\s+$/, '')) }));
   }
 
+  // disassembly of a segment whatever the paging: 'count' instructions from
+  // the physical address 'phys', shown at the CPU address 'base';
+  // [{addr (CPU), phys, next (physical address of the next one), text}]
+  function dbgDisasmPhys(phys, count, base) {
+    return api.dbgDisasmPhys(phys, count, base & 0xFFFF).split('\n').filter((l) => l.trim()).map((l) => {
+      const tab = l.lastIndexOf('\t');
+      let t = l.slice(0, tab).replace(/\s+$/, '');
+      // 6-digit (physical) addresses: the line's own and a relative jump's
+      // target, both base-relative: their CPU address
+      t = t.replace(/^\s*[0-9A-F]{2}([0-9A-F]{4})/, '  $1').replace(/\b[0-9A-F]{2}([0-9A-F]{4})\b/g, '$1');
+      const addr = parseInt(t.trim().slice(0, 4), 16);
+      return { addr, phys: phys + ((addr - base) & 0xFFFF), next: parseInt(l.slice(tab + 1), 16), text: dbgFixText(t) };
+    });
+  }
+
+  // the CPU address where segment 'seg' runs: the page it is paged in now;
+  // else Enterprise: segment 0 (EXOS) at 0000, the others at C000 (the
+  // ROM extensions are entered there); TVC: 0000
+  function dbgSegOrg(seg) {
+    const pg = dbgRegObj().pages.indexOf(seg);
+    if (pg >= 0) return pg * 16384;
+    return (machine && machine.type === 0 && seg !== 0) ? 0xC000 : 0;
+  }
+
+  // label of the CPU address 'a' while segment 'seg' is at it: a symbol
+  // loaded for that segment, or a plain symbol if the segment is paged there
+  function dbgSegLabel(seg, a) {
+    const l = dbgSegSyms.get(seg * 65536 + (a & 0xFFFF));
+    if (l) return l;
+    return dbgRegObj().pages[(a & 0xFFFF) >> 14] === seg ? dbgSyms.get(a & 0xFFFF) : undefined;
+  }
+
+  // disassembly from 'from' to 'to' (inclusive; the last instruction may
+  // run past it): CPU addresses, or segment:offset ({seg, off}) shown at
+  // 'org' (the CPU address of the segment's start, default dbgSegOrg);
+  // labels on lines of their own; at most 'max' instructions
+  function dbgDisasmRange(from, to, org, max) {
+    const out = [];
+    let n = 0;
+    if (from.seg >= 0) {
+      const base = (org === undefined || org === null ? dbgSegOrg(from.seg) : org) & 0xC000;
+      const p0 = from.seg * 16384, end = from.seg * 16384 + to.off;
+      let p = p0 + from.off;
+      while (p <= end && n < max) {
+        const chunk = dbgDisasmPhys(p, 64, base + (p - p0));
+        for (const l of chunk) {
+          if (l.phys > end || n >= max) { p = end + 1; break; }
+          const lbl = dbgSegLabel(from.seg, l.addr);
+          if (lbl) out.push(lbl + ':');
+          out.push(dbgSymText(l.text));
+          n++;
+          if (l.next <= l.phys) { p = end + 1; break; }     // wrapped around
+          p = l.next;
+        }
+      }
+      return out;
+    }
+    let a = from.addr & 0xFFFF;
+    const end = to.addr & 0xFFFF;
+    while (n < max) {
+      const chunk = dbgDisasm(a, 65);
+      for (let i = 0; i < 64; i++) {
+        const l = chunk[i];
+        const lbl = dbgLabel(l.addr);
+        if (lbl) out.push(lbl + ':');
+        out.push(dbgSymText(l.text));
+        n++;
+        const nx = chunk[i + 1].addr;
+        if (nx > end || nx <= l.addr || n >= max) return out;
+        a = nx;
+      }
+    }
+    return out;
+  }
+
+  // the segments that hold something (not all FFh: missing segments read
+  // FFh), in ascending order
+  function dbgUsedSegments() {
+    const used = [];
+    for (let seg = 0; seg < 256; seg++) {
+      let any = false;
+      for (let o = 0; o < 16384 && !any; o += 4096) {
+        const p = api.dbgMem(seg * 16384 + o, 4096, 1);
+        for (let i = 0; i < 4096; i++) if (M.HEAPU8[p + i] !== 0xFF) { any = true; break; }
+      }
+      if (any) used.push(seg);
+    }
+    return used;
+  }
+
   // operand addresses replaced by their symbols
   function dbgSymText(text) {
     if (!dbgSyms.size) return text;
@@ -7622,7 +7712,7 @@ registerProcessor('ep-output', EPOutput);
 
   const MON_HELP = [
     T('.  A <cím> <utasítás>   assembler (pl. A 4000 LD A,5); utána a következő cím jön'),
-    T('D [kezdet [vég]] ["fájl"]  disassembly (fájlba is)'),
+    T('D [kezdet [vég]] ["fájl"]  disassembly (fájlba is; FF:0000: szegmens lapozástól függetlenül)'),
     T('M [kezdet [vég]] ["fájl"]  memória dump (fájlba is)'),
     T('> <cím> <bájtok…>       memória írása (hex vagy "szöveg")'),
     T('F <kezdet> <vég> <minta…>  feltöltés mintával'),
@@ -7680,7 +7770,19 @@ registerProcessor('ep-output', EPOutput);
         const lines = [];
         const print = file ? (t) => lines.push(t) : monPrint;
         const regs = dbgRegs();
-        let a = args.length ? monAddr(args[0]).addr : (monNextD >= 0 ? monNextD : regs[0]);
+        const a0 = args.length ? monAddr(args[0]) : null;
+        if (a0 && a0.phys) {
+          // seg:offset: that segment whatever the paging (D FF:0000 FF:3FFF)
+          const seg = a0.addr >> 14, e = args.length > 1 ? monAddr(args[1]) : null;
+          if (e && (!e.phys || (e.addr >> 14) !== seg)) throw new Error(T('a vége is szegmens:eltolás legyen, ugyanabban a szegmensben'));
+          dbgDisasmRange({ seg, off: a0.addr & 0x3FFF }, { off: e ? e.addr & 0x3FFF : 0x3FFF }, null, e ? 100000 : 20).forEach((t) => print(t));
+          if (file) {
+            download(new TextEncoder().encode(lines.join('\n') + '\n'), file);
+            monPrint(lines.length + T(' sor: ') + file);
+          }
+          break;
+        }
+        let a = a0 ? a0.addr : (monNextD >= 0 ? monNextD : regs[0]);
         const end = args.length > 1 ? monAddr(args[1]).addr : -1;
         let n = end >= 0 ? 4096 : 20;
         while (n-- > 0) {
@@ -8114,6 +8216,21 @@ registerProcessor('ep-output', EPOutput);
     return { addr: r.addr & 0xFFFF, seg: -1 };
   }
   const epA = (a) => epAddr(a).addr;
+  function epDisasmRange(from, to, opts) {
+    const f = epAddr(from), t = epAddr(to);
+    const max = (opts && opts.max) || 100000;
+    if (f.segOffset || t.segOffset) {
+      if (!f.segOffset || !t.segOffset || f.seg !== t.seg) throw new Error('from and to: seg:offset of the same segment');
+      return dbgDisasmRange({ seg: f.seg, off: f.addr }, { off: t.addr }, opts && opts.org, max);
+    }
+    return dbgDisasmRange({ addr: f.addr, seg: -1 }, { addr: t.addr }, null, max);
+  }
+  // the lines, or (opts.file) downloaded as that file: then the line count
+  function epDisasmOut(lines, opts) {
+    if (!opts || !opts.file) return lines;
+    download(new TextEncoder().encode(lines.join('\n') + '\n'), opts.file);
+    return lines.length;
+  }
   // the CPU address of seg:offset for measuring: the offset in the page
   // where that segment is paged in now (else page 0..3 by the offset alone)
   function epCpuAddr(r) {
@@ -8319,10 +8436,48 @@ registerProcessor('ep-output', EPOutput);
       return out;
     },
     out: (port, v) => api.dbgOut(port, v),
-    disasm: (a, n) => dbgDisasm(epA(a), n || 1).map((l) => {
-      const lbl = dbgLabel(l.addr);
-      return (lbl ? lbl + ': ' : '') + dbgSymText(l.text);
-    }),
+    // a: CPU address, or 'seg:offset' (that segment whatever the paging,
+    // shown where it runs: see disasmRange)
+    disasm: (a, n) => {
+      const r = epAddr(a);
+      if (r.segOffset) {
+        const org = dbgSegOrg(r.seg);
+        return dbgDisasmPhys(r.seg * 16384 + r.addr, n || 1, org + r.addr).map((l) => {
+          const lbl = dbgSegLabel(r.seg, l.addr);
+          return (lbl ? lbl + ': ' : '') + dbgSymText(l.text);
+        });
+      }
+      return dbgDisasm(r.addr, n || 1).map((l) => {
+        const lbl = dbgLabel(l.addr);
+        return (lbl ? lbl + ': ' : '') + dbgSymText(l.text);
+      });
+    },
+    // from .. to (inclusive): CPU addresses / symbols, or both 'seg:offset'
+    // of the same segment; opts: org (the CPU address where the segment
+    // runs, default: where it is paged in now, else EP: segment 0 at 0000,
+    // the others at C000; TVC: 0000), max (instructions, default 100000),
+    // file (the page: download as this file)
+    disasmRange: (from, to, opts) => epDisasmOut(epDisasmRange(from, to, opts), opts),
+    // a whole segment (offsets 0000-3FFF); opts as above
+    disasmSegment: (seg, opts) => {
+      const sg = typeof seg === 'number' ? seg : parseInt(String(seg).replace(/h$/i, ''), 16);
+      if (!(sg >= 0 && sg <= 255)) throw new Error('segment: 0-FF');
+      return epDisasmOut(dbgDisasmRange({ seg: sg, off: 0 }, { off: 0x3FFF }, opts && opts.org, (opts && opts.max) || 100000), opts);
+    },
+    // every segment that holds something (not all FFh), one after the
+    // other, each with a header line; opts: segments (a list instead), file
+    disasmAll: (opts) => {
+      const segs = (opts && opts.segments) || dbgUsedSegments();
+      const out = [];
+      for (const sg of segs) {
+        const org = dbgSegOrg(sg);
+        out.push('; ===== segment ' + hex(sg, 2) + 'h at ' + hex(org, 4) + ' =====');
+        out.push(...dbgDisasmRange({ seg: sg, off: 0 }, { off: 0x3FFF }, org, 100000));
+        out.push('');
+      }
+      return epDisasmOut(out, opts);
+    },
+    usedSegments: () => dbgUsedSegments(),
     assemble: (a, text) => api.dbgAssemble('A ' + hex(epA(a), 4) + ' ' + String(text).toUpperCase()),
     bp: (a, cond) => {
       // a symbol loaded with a segment: a segment:offset breakpoint
@@ -9542,6 +9697,7 @@ ep.log('CTRL+ESC megnyomva');`)
       dbgRegs: c('ep_dbg_regs', 'string', []),
       dbgSetReg: c('ep_dbg_set_reg', null, ['number', 'number']),
       dbgDisasm: c('ep_dbg_disasm', 'string', ['number', 'number']),
+      dbgDisasmPhys: c('ep_dbg_disasm_phys', 'string', ['number', 'number', 'number']),
       dbgMem: c('ep_dbg_mem', 'number', ['number', 'number', 'number']),
       dbgPoke: c('ep_dbg_poke', null, ['number', 'number', 'number']),
       dbgMemValid: c('ep_dbg_mem_valid', 'number', ['number']),
