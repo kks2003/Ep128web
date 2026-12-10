@@ -372,8 +372,9 @@
       ']': [0x21, false], '}': [0x21, true], '\\': [0x20, false], '|': [0x20, true],
       '^': [0x23, false], '~': [0x23, true], '#': [0x24, true], '&': [0x4B, true] });
     // Hungarian letters
+    // (í: the key left of Y, the PC's IntlBackslash)
     const hu = { 'ö': 0x2C, 'ü': 0x2B, 'ó': 0x2D, 'ő': 0x4D, 'ú': 0x36,
-      'é': 0x33, 'á': 0x35, 'ű': 0x01 };
+      'é': 0x33, 'á': 0x35, 'ű': 0x01, 'í': 0x1F };
     for (const c in hu) {
       m[c] = [hu[c], false];
       m[c.toUpperCase()] = [hu[c], true];
@@ -4067,7 +4068,7 @@ registerProcessor('ep-output', EPOutput);
       [['LOCK', 0x09, '', 'mod', 1.5]].concat(
         L('asdfghjkl', [0x0E, 0x0D, 0x0B, 0x0C, 0x0A, 0x08, 0x30, 0x32, 0x34]),
         [['É', 0x33], ['Á', 0x35], ['Ű', 0x01], ['RETURN', 0x3E, '', 'mod', 1.8]]),
-      [['SHIFT', 0x07, '', 'mod sticky', 1.7], ['<', 0x22, '>']].concat(
+      [['SHIFT', 0x07, '', 'mod sticky', 1.7], ['<', 0x22, '>'], ['Í', 0x1F]].concat(
         L('yxcvbnm', [0x06, 0x05, 0x03, 0x04, 0x02, 0x00, 0x40]),
         [[',', 0x42, '?'], ['.', 0x44, ':'], ['-', 0x43, '_'],
          ['SHIFT', 0x45, '', 'mod sticky', 1.7]]),
@@ -8011,10 +8012,31 @@ registerProcessor('ep-output', EPOutput);
         const base = i - (stride === 10 ? 1 : 0) - 0x56 * stride;
         if (base + 0x20 * stride < 0) continue;
         map = new Map();
-        for (let c = 0x20; c < 0x7F; c++) {
-          const e = base + c * stride, g = Array.from(rom.slice(e, e + stride));
+        const add = (r, e, ch) => {
+          if (e < 0 || e + stride > r.length) return;
+          const g = Array.from(r.slice(e, e + stride));
           const key = (stride === 9 ? [0, ...g] : g).join(',');
-          if (!map.has(key)) map.set(key, String.fromCharCode(c));
+          if (!map.has(key)) map.set(key, ch);
+        };
+        for (let c = 0x20; c < 0x7F; c++) add(rom, base + c * stride, String.fromCharCode(c));
+        // the Hungarian letters (á é í ó ö ő ú ü ű = 90h-98h, Á...Ű =
+        // 80h-88h) are in a table of their own (BASIC 1.2: in another ROM
+        // segment): found by á and é, whose lower part is that of a and e
+        const k = stride === 10 ? 3 : 2;
+        const ga = rom.slice(base + 0x61 * stride + k, base + 0x62 * stride);
+        const ge = rom.slice(base + 0x65 * stride + k, base + 0x66 * stride);
+        const same = (r, e, g) => g.every((x, n) => r[e + k + n] === x);
+        let found = false;
+        for (let sg = 0; sg < 4 && !found; sg++) {
+          const r = sg === seg ? rom : memRead(sg * 16384, 16384, 1);
+          for (let j = 0; j + 2 * stride <= r.length && !found; j++) {
+            if ((sg === seg && j === base + 0x61 * stride) || !same(r, j, ga) || !same(r, j + stride, ge)) continue;
+            Array.from('áéíóöőúüű').forEach((ch, i) => {
+              add(r, j + i * stride, ch);
+              add(r, j + (i - 16) * stride, ch.toUpperCase());
+            });
+            found = true;
+          }
         }
       }
     }
@@ -8104,8 +8126,12 @@ registerProcessor('ep-output', EPOutput);
     }
     if (machine && machine.type === 1 && TVC_STOP_KEYS.has(n)) return { codes: TVC_STOP.slice() };
     const c = mapKey({ code: n });
-    if (c === undefined) throw new Error('no such key on this machine: ' + n + ' (a KeyboardEvent.code such as KeyA, Space, Enter, or Joy1Fire)');
-    return { codes: [c] };
+    if (c !== undefined) return { codes: [c] };
+    // a character: its key on this machine's keyboard (with SHIFT if needed),
+    // e.g. 'a', 'A', '?', the Hungarian letters of the TVC ('á', 'Ő')
+    const ch = Array.from(n).length === 1 ? charMap()[n] : undefined;
+    if (ch && n !== '\n') return { codes: ch[1] ? [ch[0], KEY_SHIFT] : [ch[0]] };
+    throw new Error('no such key on this machine: ' + n + ' (a KeyboardEvent.code such as KeyA, Space, Enter, or Joy1Fire, or a character that has a key, such as a, A, á)');
   }
   // a key state: a name, an array of names, or { keys: [...], joy1: ['up', 'fire'], ... }
   function aiKeyNames(st) {

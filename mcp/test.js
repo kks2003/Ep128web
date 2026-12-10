@@ -36,6 +36,11 @@ try {
   await call('type_text', { text: '10 FOR I=1 TO 3: PRINT I*I: NEXT\nRUN\n', settle_frames: 20 });
   await call('wait_text', { regex: '^ *9$' });
   await call('screen_text');
+  // TVC: the Hungarian letters typed, pressed and read back
+  await call('type_text', { text: 'print "árvíztűrő ÜTVEFÚRÓGÉP"\n', settle_frames: 20 });
+  await call('press_key', { key: 'Ő' });
+  const huScreen = JSON.parse(await call('screen_text')).screen;
+  check(/^árvíztűrő ÜTVEFÚRÓGÉP$/m.test(huScreen) && /\nŐ$/.test(huScreen), 'TVC: Hungarian letters typed, pressed and read back');
   await call('state');
   await call('write_memory', { address: '8000', bytes: '3E 05 C9' });
   await call('read_memory', { address: '8000', length: 16 });

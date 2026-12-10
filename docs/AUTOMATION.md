@@ -64,7 +64,7 @@ machine: `(64k+)`, `(DOS)`, `(UPM)`, `(256k++)`, `(2dfx)`).
 
 | Function | Description |
 | --- | --- |
-| `ep.screenText()` | The text on the screen, lines joined with `\n`. Enterprise: the character rows of the NICK chip (IS-BASIC, EXOS text screens; the cursor and graphics characters as spaces). TVC: the picture read back with the ROM font (8×10 pixel characters, all three graphics modes); characters not in the ROM font (graphics, accented letters, a redefined font) come back as `?`. |
+| `ep.screenText()` | The text on the screen, lines joined with `\n`. Enterprise: the character rows of the NICK chip (IS-BASIC, EXOS text screens; the cursor and graphics characters as spaces). TVC: the picture read back with the ROM font (8×10 pixel characters, all three graphics modes); the Hungarian letters (á…ű, Á…Ű) too; characters not in the ROM font (graphics, a redefined font) come back as `?`. |
 | `ep.screenLines()` | The same as an array |
 | `ep.atPrompt()` | `true` if BASIC waits for a command (the last line with text is `ok`) |
 | **async** `ep.waitText(textOrRegExp, {timeout})` | Waits until the screen text contains / matches it (default 30 s real time); returns the text, or throws with the screen's text |
@@ -76,7 +76,7 @@ machine: `(64k+)`, `(DOS)`, `(UPM)`, `(256k++)`, `(2dfx)`).
 | `ep.pixel(x, y)` | A pixel of the last finished frame, in the screenshot's coordinates: `{x, y, index, r, g, b, hex}`. `index`: what the video chip produced (TVC: its colour value, e.g. 80 = `50h` green; Enterprise: the colour byte) |
 | `ep.pixels(x, y, w, h)` | A rectangle of them, row by row: `{x, y, w, h, index: [...], rgb: [[r, g, b]…], hex: ['#rrggbb'…]}` |
 | **async** `ep.type(text)` | Types on the emulated keyboard (`\n` = Enter); resolves when typed. Waits for an earlier typing to finish. |
-| **async** `ep.press(code, ms)` | Holds a key for `ms` ms of emulated time (default 100): pressed at once, released at the end of the frame in which the time is up, also inside `runFrames` (no `await` needed). Resolves when released. |
+| **async** `ep.press(code, ms)` | Holds a key for `ms` ms of emulated time (default 100). `code`: a `KeyboardEvent.code` name (`KeyA`, `Space`, `End` = STOP…), a joystick (`Joy1Fire`…) or a character that has a key on the machine, with SHIFT pressed too if needed (`'a'`, `'A'`, `'?'`; TVC: `'á'`…`'Ű'`, `'í'` = the key left of Y): pressed at once, released at the end of the frame in which the time is up, also inside `runFrames` (no `await` needed). Resolves when released. |
 | `ep.keyDown(...keys)`, `ep.keyUp(...keys)` | Presses / releases keys at once; they stay held across `runFrames` calls and debugger stops until released |
 | `ep.keysUp()` | Releases every key (also the pending `press`es and the PC keyboard's) |
 | `ep.input(state)` | Keys held in every frame of the next `ep.runFrames`, released after it |

@@ -207,6 +207,14 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
   #vjoy-pad { width: min(44vw, 220px); height: min(44vw, 220px); }
   #vjoy-fire { width: min(32vw, 150px); height: min(32vw, 150px); font-size: 20px; }
 }
+/* touch screens: as big as the screen allows, whatever width the page is
+   laid out at (a phone browser's "desktop site" mode lays it out at about
+   1000 px, where fixed sizes look tiny) */
+@media (pointer: coarse) {
+  #vjoy-pad { width: min(44vw, 30vh); height: min(44vw, 30vh); }
+  #vjoy-fire { width: min(32vw, 22vh); height: min(32vw, 22vh); font-size: max(18px, 3.5vw); }
+  #vjoy-mode { font-size: max(13px, 2.4vw); }
+}
 #screen-wrap.drag { outline: 3px dashed var(--accent); outline-offset: -3px; }
 
 #overlay {
