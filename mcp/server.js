@@ -212,7 +212,7 @@ server.registerTool('type_text', {
 
 server.registerTool('press_key', {
   title: 'Press a key',
-  description: 'Holds a key for some emulated time. Keys are KeyboardEvent.code names: Space, Enter, KeyA, Digit1, ArrowUp, Escape, F1, End (STOP), ShiftLeft…',
+  description: 'Holds a key for some emulated time. Keys are KeyboardEvent.code names: Space, Enter, KeyA, Digit1, ArrowUp, Escape, F1, End (STOP), ShiftLeft…, or a character that has a key on the machine (with SHIFT pressed too if needed): a, A, ?, and on the TVC the Hungarian letters á é í ó ö ő ú ü ű Á…Ű. To type text, use type_text.',
   inputSchema: { key: z.string(), ms: z.number().int().min(1).max(10000).optional() }
 }, async ({ key, ms }) => {
   await inPage(([k, m]) => ep.press(k, m), [key, ms || 100]);
@@ -273,7 +273,7 @@ server.registerTool('record_video', {
   return text({ file: out, format: r.format, frames: r.frames, seconds: r.seconds, bytes: r.size });
 });
 
-const keyNames = z.array(z.string()).describe('key names: KeyboardEvent.code (KeyA, Digit1, Space, Enter, ArrowUp, ShiftLeft, End = STOP…) or joysticks: Joy1Up, Joy1Down, Joy1Left, Joy1Right, Joy1Fire (Joy2…; TVC: Joy3, Joy4 = GameCard)');
+const keyNames = z.array(z.string()).describe('key names: KeyboardEvent.code (KeyA, Digit1, Space, Enter, ArrowUp, ShiftLeft, End = STOP…), a character with a key on the machine (a, A, ?, TVC: á, Ő…) or joysticks: Joy1Up, Joy1Down, Joy1Left, Joy1Right, Joy1Fire (Joy2…; TVC: Joy3, Joy4 = GameCard)');
 
 server.registerTool('run_frames', {
   title: 'Run frames',

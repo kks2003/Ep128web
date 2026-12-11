@@ -155,18 +155,18 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 #vjoy-pad::before { width: 34%; height: 86%; }
 #vjoy-pad::after { width: 86%; height: 34%; }
 #vjoy-pad .knob {
-  position: absolute; z-index: 1; width: 52px; height: 52px; border-radius: 50%;
-  left: 50%; top: 50%; margin: -26px 0 0 -26px; background: #6a6a64;
+  position: absolute; z-index: 1; width: 35%; height: 35%; border-radius: 50%;
+  left: 32.5%; top: 32.5%; background: #6a6a64;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); pointer-events: none;
 }
-#vjoy-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#vjoy-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 0; }
 #vjoy-fire {
   width: 110px; height: 110px; border-radius: 50%;
   background: var(--accent); color: #fff; border: 0; font-weight: 700; font-size: 18px;
   box-shadow: 0 4px 0 #6d0f1d; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
 #vjoy-fire.down { transform: translateY(3px); box-shadow: 0 1px 0 #6d0f1d; }
-#vjoy-mode { font-size: 13px; min-height: 30px; }
+#vjoy-mode { font-size: 13px; min-height: 30px; max-width: 100%; }
 
 /* landscape full screen: joystick controls on both sides of the picture,
    touch bar and keyboard below */
@@ -175,7 +175,12 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, 1fr) auto auto auto; column-gap: 12px;
   }
-  #play:fullscreen #screen-wrap { grid-column: 2; grid-row: 1; }
+  /* the picture fits the row's height (it was taller than the screen and
+     cut off at the top), the controls take the room beside it */
+  #play:fullscreen #screen-wrap {
+    grid-column: 2; grid-row: 1; height: 100%; width: auto; max-width: 100%;
+    justify-self: center;
+  }
   #play:fullscreen #vjoy:not([hidden]) { display: contents; }
   #play:fullscreen #vjoy-pad { grid-column: 1; grid-row: 1; align-self: center; }
   #play:fullscreen #vjoy-side { grid-column: 3; grid-row: 1; align-self: center; }
@@ -187,12 +192,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
   #play:fullscreen #vkbd .row { gap: 3px; }
   #play:fullscreen #vkbd .k { height: 26px; font-size: 12px; box-shadow: none; }
   #play:fullscreen #touch-bar button { min-height: 26px; padding: 2px 8px; font-size: 12px; }
-  #play:fullscreen #vjoy-pad { width: min(150px, 34vh); height: min(150px, 34vh); }
-  #play:fullscreen #vjoy-pad .knob {
-    width: min(52px, 12vh); height: min(52px, 12vh);
-    margin: calc(min(52px, 12vh) / -2) 0 0 calc(min(52px, 12vh) / -2);
-  }
-  #play:fullscreen #vjoy-fire { width: min(110px, 26vh); height: min(110px, 26vh); }
+  #play:fullscreen #vjoy-pad { width: min(220px, 50vh, 24vw); height: min(220px, 50vh, 24vw); }
+  #play:fullscreen #vjoy-fire { width: min(160px, 36vh, 18vw); height: min(160px, 36vh, 18vw); }
   #play:fullscreen #vjoy-mode { min-height: 24px; font-size: 11px; }
   #play:fullscreen #vkbd .k small { display: none; }
   #play:fullscreen #vkbd .k.fn, #play:fullscreen #vkbd .k.mod { font-size: 10px; }
@@ -202,8 +203,17 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
   #vkbd .row { gap: 3px; }
   #vkbd .k { height: 40px; font-size: 13px; border-radius: 4px; }
   #vkbd .k.fn, #vkbd .k.mod { font-size: 10px; }
-  #vjoy-pad { width: 130px; height: 130px; }
-  #vjoy-fire { width: 96px; height: 96px; }
+  /* as big as the phone's width allows */
+  #vjoy-pad { width: min(44vw, 220px); height: min(44vw, 220px); }
+  #vjoy-fire { width: min(32vw, 150px); height: min(32vw, 150px); font-size: 20px; }
+}
+/* touch screens: as big as the screen allows, whatever width the page is
+   laid out at (a phone browser's "desktop site" mode lays it out at about
+   1000 px, where fixed sizes look tiny) */
+@media (pointer: coarse) {
+  #vjoy-pad { width: min(44vw, 30vh); height: min(44vw, 30vh); }
+  #vjoy-fire { width: min(32vw, 22vh); height: min(32vw, 22vh); font-size: max(18px, 3.5vw); }
+  #vjoy-mode { font-size: max(13px, 2.4vw); }
 }
 #screen-wrap.drag { outline: 3px dashed var(--accent); outline-offset: -3px; }
 
