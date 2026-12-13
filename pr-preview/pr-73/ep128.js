@@ -5245,6 +5245,7 @@ registerProcessor('ep-output', EPOutput);
       }
     };
     $('btn-shot').onclick = () => { saveScreenshot(); canvas.focus({ preventScroll: true }); };
+    $('q-shot').onclick = () => $('btn-shot').click();
     $('btn-video').onclick = () => { toggleVideoRec(); canvas.focus({ preventScroll: true }); };
     setupVideoFormat();
     $('btn-audio').onclick = () => { toggleAudioRec(); canvas.focus({ preventScroll: true }); };
