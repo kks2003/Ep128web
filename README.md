@@ -499,7 +499,12 @@ választani (`LOAD "NÉV"`). A többi kártyát az oldal sosem cseréli magátó
 hiányzik a szükséges, szól).
 
 A pillanatképek (`.ep128s`) betöltésekor az oldal automatikusan a mentéskori
-géptípusra (Enterprise/TVC) vált.
+géptípusra (Enterprise/TVC) vált. A 💾 gombbal mentett fájl az ep128emu
+pillanatképe mellett egy saját részt is tartalmaz (az ep128emu ezt átugorja, nála
+is betölthető): a pontos gépet, a TVC bővítőhelyeit és a kártyák (TVC256k++,
+2dfx, hangkártyák) állapotát. Ezzel visszatöltve ugyanaz a gép és ugyanazok a
+kártyák jönnek vissza; a TVC256k++ memóriájában (pl. U2/U3) futó program sem
+veszti el a kódját.
 
 TVC-n a 768 pontos sor két szélén lévő 48–48 pont vízszintes kioltás. Ez mindig fekete, egy valódi tévé nem mutatja, ezért az oldal levágja, és a képarányt is ehhez igazítja.
 
@@ -662,7 +667,7 @@ A 2dfx Vaczkó Károly grafikus kártyája Enterprise-hoz és TVC-hez. Az oldal 
 - **Megszakítás:** a raszter-megszakítás EP-n a DAVE megszakításával VAGY-kapcsolatban, TVC-n a többi megszakítás mellett jut a Z80-hoz.
 - **Reset:** a gép reset vonala a kártya mikrovezérlőjének reset lábára is rá van kötve, ezért a meleg és a hideg reset is újraindítja a kártyát, mintha most kapcsolták volna be. Ébresztése a `50h` paranccsal történik (`OUT 248,80`, majd `OUT 249,1`). A firmware-oldal az `OUT 248,142` paranccsal jelenik meg, a beépített demók a `C0h`–`DFh` parancsokkal indulnak (pl. `OUT 248,193`).
 - **TVC256k++:** TVC-n a kettő együtt nem működik. A 2dfx bekapcsolása kiveszi a TVC256k++ kártyát a portjából, a TVC256k++ betöltése pedig kikapcsolja a 2dfx-et.
-- **Pillanatkép:** a 2dfx állapotát az ep128emu pillanatképe (.ep128s) nem tartalmazza.
+- **Pillanatkép:** a 2dfx állapotát az ep128emu pillanatképe nem tartalmazza; az oldal 💾 gombjával mentett `.ep128s` igen (külön részben).
 
 A modul MIT licencű (Vaczkó Károly). A demókban lévő Wriggler- és Elite-adatokra a modul `ASSET_LICENSES.md` fájlja vonatkozik, ezeket a kártya készítőjének hozzájárulásával tartalmazza a repó.
 
