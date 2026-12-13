@@ -2312,6 +2312,14 @@ registerProcessor('ep-output', EPOutput);
 
   function loadSnapshotFile(f) {
     const ext = extOf(f.name);
+    // saved by this page: its machine, TVC slots and cards come back too
+    const web = ext === 'ep128s' ? readWebChunk(f.bytes) : null;
+    if (web && MACHINES.some((x) => x.id === web.machine)) {
+      autoTask = null;
+      loadSavedState(Object.assign(web, { bytes: f.bytes }));
+      setMessage(T('Pillanatkép: ') + f.name);
+      return;
+    }
     M.FS.writeFile('/tmp/snapshot', f.bytes);
     // switch to the machine type the snapshot was saved from
     const type = api.fileMachineType('/tmp/snapshot');
@@ -4501,6 +4509,45 @@ registerProcessor('ep-output', EPOutput);
     renderQuickSaves();
     setMessage(F('{0}. gyorsmentés kész', i + 1));
   }
+  // a state file (.ep128s): ep128emu's snapshot, with a chunk of the page's
+  // own (type 45505701h, which ep128emu skips): "EPWB", the length of a JSON
+  // text {machine, slots, fx} (32 bit, little endian), the text, then the
+  // TVC256k++ / 2dfx / sound cards' state (saveCardState) if any. Without it
+  // a TVC256k++ program lost the memory it had on the card (U2 / U3...).
+  const WEB_CHUNK = 0x45505701;
+  function saveStateFile() {
+    const json = new TextEncoder().encode(JSON.stringify({ machine: machine.id, slots: tvcSlots.slice(), fx: fxOn }));
+    const card = saveCardState();
+    const x = new Uint8Array(8 + json.length + (card ? card.length : 0));
+    x.set([0x45, 0x50, 0x57, 0x42], 0);
+    new DataView(x.buffer).setUint32(4, json.length, true);
+    x.set(json, 8);
+    if (card) x.set(card, 8 + json.length);
+    M.FS.writeFile('/tmp/save.web', x);
+    check(api.saveSnapshotWeb('/tmp/save.ep128s', '/tmp/save.web'), T('mentés'));
+    return M.FS.readFile('/tmp/save.ep128s');
+  }
+  // the page's chunk of a state file: {machine, slots, fx, card} or null
+  function readWebChunk(bytes) {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let p = 16; p + 12 <= bytes.length;) {
+      const type = dv.getUint32(p), len = dv.getUint32(p + 4);
+      if (type === 0 || p + 12 + len > bytes.length) break;
+      if (type === WEB_CHUNK && len >= 8 && dv.getUint32(p + 8) === 0x45505742) {
+        const n = dv.getUint32(p + 12, true);
+        if (16 + n > len) return null;
+        try {
+          const st = JSON.parse(new TextDecoder().decode(bytes.subarray(p + 16, p + 16 + n)));
+          const card = bytes.slice(p + 16 + n, p + 8 + len);
+          st.card = card.length ? card : null;
+          return st;
+        } catch (e) { return null; }
+      }
+      p += 12 + len;
+    }
+    return null;
+  }
+
   // the state of the TVC256k++ and 2dfx cards, which ep128emu's snapshots
   // do not have (null: no such card)
   function saveCardState() {
@@ -5190,9 +5237,12 @@ registerProcessor('ep-output', EPOutput);
     setupSdUI();
     $('btn-snap').onclick = () => {
       if (!ready) return;
-      check(api.saveSnapshot('/tmp/save.ep128s'), T('mentés'));
-      download(M.FS.readFile('/tmp/save.ep128s'), 'ep128-' +
-               new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.ep128s');
+      try {
+        download(saveStateFile(), 'ep128-' +
+                 new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.ep128s');
+      } catch (e) {
+        setMessage(T('A mentés nem sikerült: ') + T(T(String(e.message || e))), true);
+      }
     };
     $('btn-shot').onclick = () => { saveScreenshot(); canvas.focus({ preventScroll: true }); };
     $('btn-video').onclick = () => { toggleVideoRec(); canvas.focus({ preventScroll: true }); };
@@ -9666,6 +9716,7 @@ ep.log('CTRL+ESC megnyomva');`)
       loadCardState: newState(c('ep_load_card_state', 'number', ['string'])),
       loadSnapshotKeepUndo: withTvcRoms(c('ep_load_snapshot', 'number', ['string'])),
       saveSnapshot: c('ep_save_snapshot', 'number', ['string']),
+      saveSnapshotWeb: c('ep_save_snapshot_web', 'number', ['string', 'string']),
       setDisk: c('ep_set_disk', 'number', ['number', 'string']),
       setTape: c('ep_set_tape', 'number', ['string']),
       tapeCommand: c('ep_tape_command', 'number', ['number']),

@@ -780,6 +780,34 @@ EMSCRIPTEN_KEEPALIVE int ep_save_snapshot(const char *fileName)
   }
 }
 
+// the same, with a chunk of the page's own after the machine's: 'extraFile'
+// (the machine, the TVC slots and the cards' state, see ep128.js); ep128emu
+// skips chunk types it does not know, so the file still loads there
+static const uint32_t kChunkWebState = 0x45505701U;
+
+EMSCRIPTEN_KEEPALIVE int ep_save_snapshot_web(const char *fileName, const char *extraFile)
+{
+  try {
+    Ep128Emu::File  f;
+    vm->saveState(f);
+    std::FILE *x = std::fopen(extraFile, "rb");
+    if (x) {
+      Ep128Emu::File::Buffer  buf;
+      unsigned char tmp[16384];
+      size_t  k;
+      while ((k = std::fread(tmp, 1, sizeof(tmp), x)) > 0)
+        buf.writeData(tmp, k);
+      std::fclose(x);
+      f.addChunk(Ep128Emu::File::ChunkType(kChunkWebState), buf);
+    }
+    f.writeFile(fileName);
+    return 0;
+  }
+  catch (...) {
+    return handleException();
+  }
+}
+
 namespace {
 
   // card state files: zero runs are packed (most of the cards' memory is
