@@ -60,7 +60,12 @@ Other clients: run `node server.js` as a stdio MCP server.
 | `EP128WEB_HEADLESS` | `1` | `0` shows the browser window, to watch the agent work |
 | `EP128WEB_PROFILE` | `~/.ep128web-mcp` | Browser profile: keeps the ROMs, disks and settings between runs |
 | `EP128WEB_CHROMIUM` | Playwright's Chromium | Path of another Chromium / Chrome executable |
+| `EP128WEB_CALL_TIMEOUT` | `45000` | Every tool answers within this many ms (except `record_video`): a call that waits longer returns an error with the machine's state (e.g. stopped at a breakpoint) instead of letting the client time out |
 | `EP128WEB_MANUAL` | `1` | Manual mode: the machine runs only while a tool runs it, so results are repeatable; set again after every page load (`emulator_start` with `reload`) and checked before every call (`manual_mode` changes it). `0`: it runs in real time between the calls |
+
+If the profile is in use (another server, or a browser left from one), the server starts with a temporary profile. When the client goes away (stdin closes) the server closes its browser and exits.
+
+A machine stopped by the debugger (breakpoint, `debug_control pause`) does not run: `type_text` and `press_key` then return at once with STOPPED; the typing goes on and the key is released after `debug_control continue`.
 
 ## Tools
 

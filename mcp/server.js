@@ -41,16 +41,39 @@ let context = null;
 let page = null;
 
 // the browser with the emulator page, started at the first tool call
+// one start at a time: a second tool call (e.g. a client's retry after a
+// timeout) waits for the start in progress instead of launching a second
+// browser on the same profile
+let pageStarting = null;
 async function getPage() {
   if (page && !page.isClosed()) return page;
+  if (!pageStarting) pageStarting = startPage().finally(() => { pageStarting = null; });
+  return pageStarting;
+}
+
+async function launch(profile) {
+  return chromium.launchPersistentContext(profile, {
+    headless: HEADLESS,
+    executablePath: process.env.EP128WEB_CHROMIUM || undefined,
+    viewport: { width: 1100, height: 900 },
+    timeout: 30000,
+    // the page's sound starts after a click; not needed here
+    args: ['--autoplay-policy=no-user-gesture-required']
+  });
+}
+
+async function startPage() {
   if (!context) {
-    context = await chromium.launchPersistentContext(PROFILE, {
-      headless: HEADLESS,
-      executablePath: process.env.EP128WEB_CHROMIUM || undefined,
-      viewport: { width: 1100, height: 900 },
-      // the page's sound starts after a click; not needed here
-      args: ['--autoplay-policy=no-user-gesture-required']
-    });
+    try {
+      context = await launch(PROFILE);
+    } catch (e) {
+      // the profile is in use (another ep128web MCP server, or a browser
+      // left from one): carry on with a temporary profile
+      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'ep128web-mcp-'));
+      process.stderr.write('ep128web: could not start the browser with ' + PROFILE + ' (' + e.message.split('\n')[0] + '); using ' + tmp + '\n');
+      context = await launch(tmp);
+    }
+    context.on('close', () => { context = null; page = null; });
     const origin = new URL(PAGE_URL).origin;
     await context.addInitScript((u) => { window.__ep128webLocal = u; }, origin + LOCAL_PREFIX);
     await context.route((u) => u.origin === origin && u.pathname.startsWith(LOCAL_PREFIX), async (route) => {
@@ -136,6 +159,38 @@ const server = new McpServer({ name: 'ep128web', version: '1.0.0' }, {
     'eval_js runs any code with the page\'s `ep` object (docs/AUTOMATION.md).'
 });
 
+// every tool answers within CALL_TIMEOUT: a call that waits longer (the
+// machine stopped where it should run, a page that does not answer) returns
+// an error with the state instead of leaving the client to time out
+const CALL_TIMEOUT = Number(process.env.EP128WEB_CALL_TIMEOUT) || 45000;
+const LONG_TOOLS = new Set(['record_video']);
+const registerTool = server.registerTool.bind(server);
+server.registerTool = (name, def, handler) => registerTool(name, def, async (...args) => {
+  if (LONG_TOOLS.has(name)) return handler(...args);
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(lateAnswer(name)), CALL_TIMEOUT); });
+  try { return await Promise.race([handler(...args), late]); } finally { clearTimeout(timer); }
+});
+
+async function lateAnswer(name) {
+  let st = 'no browser page yet (it may still be starting: the first call downloads the emulator and the ROMs)';
+  if (pageStarting) st = 'the browser / emulator page is still starting';
+  else if (page && !page.isClosed()) {
+    st = await Promise.race([
+      page.evaluate(() => {
+        const s = ep.state();
+        return JSON.stringify({ machine: s.machine, ready: s.ready, paused: s.paused, stopped: s.stopped, stop: s.stop, typing: s.typing, keys: s.keys, manual: s.manual });
+      }).catch((e) => 'the page gave an error: ' + e.message.split('\n')[0]),
+      new Promise((r) => setTimeout(() => r('the page does not answer (busy or hung); emulator_start reloads it'), 5000))
+    ]);
+  }
+  return {
+    isError: true,
+    content: [{ type: 'text', text: name + ': no answer in ' + CALL_TIMEOUT / 1000 + ' s (it may still finish in the page). ' +
+      'State: ' + st + '. If stopped is true, the debugger stopped the machine: debug_control continue (breakpoint clear to remove the breakpoints).' }]
+  };
+}
+
 server.registerTool('emulator_start', {
   title: 'Start the emulator',
   description: 'Opens the emulator page (if needed) and waits until BASIC waits for a command. Optionally switches machine first. Returns the screen text.',
@@ -201,10 +256,10 @@ server.registerTool('type_text', {
     // a breakpoint can stop the machine while it types: then return at once
     let stopped = false;
     await Promise.race([ep.type(s), (async () => {
-      while (!ep.stopped()) await new Promise((r) => setTimeout(r, 50));
+      while (!ep.stopped() && !ep.state().paused) await new Promise((r) => setTimeout(r, 50));
       stopped = true;
     })()]);
-    if (stopped) return 'STOPPED by the debugger: ' + JSON.stringify(ep.state().stop) + ' (the typing continues after debug_control continue)\n' + ep.screenText();
+    if (stopped) return (ep.state().paused ? 'PAUSED' : 'STOPPED by the debugger: ' + JSON.stringify(ep.state().stop)) + ' (the typing continues after debug_control continue)\n' + ep.screenText();
     if (n) ep.runFrames(n);
     return ep.screenText();
   }, [t, settle_frames === undefined ? 10 : settle_frames]));
@@ -215,8 +270,21 @@ server.registerTool('press_key', {
   description: 'Holds a key for some emulated time. Keys are KeyboardEvent.code names: Space, Enter, KeyA, Digit1, ArrowUp, Escape, F1, End (STOP), ShiftLeft…, or a character that has a key on the machine (with SHIFT pressed too if needed): a, A, ?, and on the TVC the Hungarian letters á é í ó ö ő ú ü ű Á…Ű. To type text, use type_text.',
   inputSchema: { key: z.string(), ms: z.number().int().min(1).max(10000).optional() }
 }, async ({ key, ms }) => {
-  await inPage(([k, m]) => ep.press(k, m), [key, ms || 100]);
-  return text('ok');
+  // the key is released after `ms` of emulated time: a machine stopped by
+  // the debugger (breakpoint, pause) or paused does not get there, so
+  // return at once then instead of waiting forever
+  return text(await inPage(async ([k, m]) => {
+    const halted = () => ep.stopped() || ep.state().paused;
+    let stopped = false;
+    await Promise.race([ep.press(k, m), (async () => {
+      while (!halted()) await new Promise((r) => setTimeout(r, 50));
+      stopped = true;
+    })()]);
+    if (!stopped) return 'ok';
+    const st = ep.state();
+    return (st.paused ? 'PAUSED' : 'STOPPED by the debugger: ' + JSON.stringify(st.stop)) +
+      ' — the key is held, and released ' + m + ' ms after debug_control continue (or key_up to release it now)';
+  }, [key, ms || 100]));
 });
 
 server.registerTool('screen_text', {
@@ -576,4 +644,22 @@ server.registerTool('eval_js', {
 process.on('SIGINT', async () => { if (context) await context.close(); process.exit(0); });
 process.on('SIGTERM', async () => { if (context) await context.close(); process.exit(0); });
 
-await server.connect(new StdioServerTransport());
+// the client is gone (stdin closed, e.g. it was killed or restarted): close
+// the browser and exit, so that no browser is left holding the profile
+let exiting = false;
+async function shutdown() {
+  if (exiting) return;
+  exiting = true;
+  setTimeout(() => process.exit(0), 3000).unref();
+  try { if (context) await context.close(); } catch (e) { }
+  process.exit(0);
+}
+process.stdin.on('end', shutdown);
+process.stdin.on('close', shutdown);
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+process.on('SIGHUP', shutdown);
+
+const transport = new StdioServerTransport();
+transport.onclose = shutdown;
+await server.connect(transport);
