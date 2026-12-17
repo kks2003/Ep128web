@@ -9649,8 +9649,34 @@ ep.log('CTRL+ESC megnyomva');`)
   }
 
   // --------------------------------------------------------------------------
+  // start counter (Help, last line): the page loads in a browser and through
+  // the MCP server (its init script sets __ep128webLocal), counted at
+  // abacus.jasoncameron.dev; only the live site counts (not PR previews or
+  // local builds), the others only read the numbers
+  const COUNTER = 'https://abacus.jasoncameron.dev/';
+  const COUNTER_NS = 'kks2003-ep128web';
+  async function startCounter() {
+    const el = $('help-stats');
+    if (!el || !window.fetch) return;
+    const mine = window.__ep128webLocal ? 'mcp' : 'web';
+    const live = location.hostname === 'kks2003.github.io' && /^\/Ep128web\/(index\.html)?$/.test(location.pathname);
+    const one = async (key, hit) => {
+      try {
+        const r = await fetch(COUNTER + (hit ? 'hit/' : 'get/') + COUNTER_NS + '/' + key, { cache: 'no-store' });
+        const j = await r.json();
+        return typeof j.value === 'number' ? j.value : 0;
+      } catch (e) { return null; }
+    };
+    const [web, mcp] = await Promise.all([one('web', live && mine === 'web'), one('mcp', live && mine === 'mcp')]);
+    if (web === null && mcp === null) return;
+    const n = (v) => (v === null ? '?' : v.toLocaleString(LOCALE));
+    el.textContent = F(T('Indítások – weboldal / MCP: {0} / {1}'), n(web), n(mcp));
+    el.title = T('Hányszor töltötték be az oldalt böngészőben, illetve az MCP-szerveren át (AI)');
+    el.hidden = false;
+  }
 
   async function main() {
+    startCounter();
     // the build id makes the browser fetch the new .wasm after an update
     const buildMeta = document.querySelector('meta[name="build"]');
     const buildV = buildMeta && !buildMeta.content.startsWith('__') ? buildMeta.content : '';
