@@ -1,104 +1,5 @@
 [
   {
-    "title": "15-ös fejtörő",
-    "description": "A klasszikus 15-ös puzzle játék számítógépes megvalósítása.",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/fejtoro.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=fejtoro.zip",
-    "file_name": "fejtoro.zip",
-    "type": "Játék - Logikai - Kirakó",
-    "date": ""
-  },
-  {
-    "title": "21",
-    "description": "21-es kártyajáték megvalósítása TVC-n",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/21.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=21.zip",
-    "file_name": "21.zip",
-    "type": "Játék - Logikai - Kártya",
-    "date": ""
-  },
-  {
-    "title": "2D Grafika",
-    "description": "TVC Felhasználói - Rajzoló",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/2dgrafika.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=2dgrafika.zip",
-    "file_name": "2dgrafika.zip",
-    "type": "Felhasználói - Rajzoló",
-    "date": ""
-  },
-  {
-    "title": "3 játék",
-    "description": "2 játék van kész, egy kígyós és egy labirintusos",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/3jatek.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=3jatek.zip",
-    "file_name": "3jatek.zip",
-    "type": "Játék - Ügyességi",
-    "date": ""
-  },
-  {
-    "title": "32",
-    "description": "TVC Játék - Ügyességi",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/32.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=32.zip",
-    "file_name": "32.zip",
-    "type": "Játék - Ügyességi",
-    "date": "2025"
-  },
-  {
-    "title": "32/64k Forth (eredeti kazettás verzió)",
-    "description": "TVC Felhasználói - Programnyelv",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/forth.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=3264K-FORTH%20eredeti%208bit%20wav.zip",
-    "file_name": "3264K-FORTH eredeti 8bit wav.zip",
-    "type": "Felhasználói - Programnyelv",
-    "date": ""
-  },
-  {
-    "title": "3D Cube (Basic)",
-    "description": "TVC Demo - Kép/Animáció",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/3dcube.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=3dcube.zip",
-    "file_name": "3dcube.zip",
-    "type": "Demo - Kép/Animáció",
-    "date": "2019"
-  },
-  {
-    "title": "4GO",
-    "description": "TVC Játék - Ügyességi - Arkanoid típusú",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/4go.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=4GO.zip",
-    "file_name": "4GO.zip",
-    "type": "Játék - Ügyességi - Arkanoid típusú",
-    "date": "2026"
-  },
-  {
-    "title": "5 labdajáték",
-    "description": "TVC Játék - Ügyességi - Pong típusú",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/5labdajatek.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=5labdaj.zip",
-    "file_name": "5labdaj.zip",
-    "type": "Játék - Ügyességi - Pong típusú",
-    "date": "1987"
-  },
-  {
-    "title": "5 labdajáték (f3)",
-    "description": "A klasszikus Pong játék TVC-s megvalósítása több játékossal",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/5labdajatek.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=5labdajatek.zip",
-    "file_name": "5labdajatek.zip",
-    "type": "Játék - Ügyességi - Pong típusú",
-    "date": "1987"
-  },
-  {
-    "title": "8 bit sunset (64k+)",
-    "description": "10 soros basic programok verseyére készült \"SCHAU\" kategóriában első lett",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/8bitsunset.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=8bitsunset.zip",
-    "file_name": "8bitsunset.zip",
-    "type": "Demo - Kép/Animáció",
-    "date": "2022"
-  },
-  {
     "title": "A bolygó neve: Halál (f3)",
     "description": "Hova lehetne besorolni ezt a programot... Labirintus és lövöldözős.",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/bnh.gif",
@@ -151,6 +52,15 @@
     "file_name": "A_koponyaterem_kincse_01.zip",
     "type": "Játék",
     "date": "2025"
+  },
+  {
+    "title": "A káosz rendelője",
+    "description": "TVC Játék - Szöveges kaland",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/akaoszrendeloje.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=akaoszrendeloje.zip",
+    "file_name": "akaoszrendeloje.zip",
+    "type": "Játék - Szöveges kaland",
+    "date": "2026"
   },
   {
     "title": "A pokol 7 kapuja",
@@ -676,20 +586,20 @@
   },
   {
     "title": "Autóverseny",
-    "description": "TVC Játék - Ügyességi",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/autoverseny.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=autoverseny.zip",
-    "file_name": "autoverseny.zip",
-    "type": "Játék - Ügyességi",
-    "date": ""
-  },
-  {
-    "title": "Autóverseny",
     "description": "TVC Játék - Ügyességi - Le Mans típusú",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/autoverseny2.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=autoverseny2.zip",
     "file_name": "autoverseny2.zip",
     "type": "Játék - Ügyességi - Le Mans típusú",
+    "date": ""
+  },
+  {
+    "title": "Autóverseny",
+    "description": "TVC Játék - Ügyességi",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/autoverseny.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=autoverseny.zip",
+    "file_name": "autoverseny.zip",
+    "type": "Játék - Ügyességi",
     "date": ""
   },
   {
@@ -772,6 +682,15 @@
     "file_name": "igekoto.zip",
     "type": "Oktató - Magyar nyelv",
     "date": "1989"
+  },
+  {
+    "title": "Az országút harcosa",
+    "description": "TVC Játék - Szöveges kaland",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/azorszagutharcosa.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=azorszagutharcosa.zip",
+    "file_name": "azorszagutharcosa.zip",
+    "type": "Játék - Szöveges kaland",
+    "date": "2026"
   },
   {
     "title": "Az utolsó bombázó",
@@ -898,6 +817,15 @@
     "file_name": "alomteszt.zip",
     "type": "Oktató - Önismereti teszt",
     "date": ""
+  },
+  {
+    "title": "Árnyékjárás",
+    "description": "TVC Játék - Ügyességi - Platformer",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/arnyekjaras.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=arnyekjaras.zip",
+    "file_name": "arnyekjaras.zip",
+    "type": "Játék - Ügyességi - Platformer",
+    "date": "2026"
   },
   {
     "title": "Átkelés",
@@ -1512,6 +1440,15 @@
     "date": "1989"
   },
   {
+    "title": "Borderlines",
+    "description": "TVC Demo - Zene/Hang/Kép",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/borderlines.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=BORDERLINES.ZIP",
+    "file_name": "BORDERLINES.ZIP",
+    "type": "Demo - Zene/Hang/Kép",
+    "date": "2026"
+  },
+  {
     "title": "Bosszú 1.0",
     "description": "TVC Játék - Szöveges kaland",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/bosszu.gif",
@@ -2025,6 +1962,24 @@
     "date": "2024"
   },
   {
+    "title": "Claude",
+    "description": "TVC Demo - Zene/Hang/Kép",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/claude.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=claude.zip",
+    "file_name": "claude.zip",
+    "type": "Demo - Zene/Hang/Kép",
+    "date": "2026"
+  },
+  {
+    "title": "Claude2 (64k+)",
+    "description": "TVC Demo - Zene/Hang/Kép",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/claude2.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=claude2.zip",
+    "file_name": "claude2.zip",
+    "type": "Demo - Zene/Hang/Kép",
+    "date": "2026"
+  },
+  {
     "title": "Clementina a boszorkány",
     "description": "TVC Játék",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/clementina.gif",
@@ -2323,11 +2278,11 @@
   },
   {
     "title": "Crossfire",
-    "description": "TVC Játék - Ügyességi",
+    "description": "TVC Játék - Ügyességi - Lövöldözős",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/crossfire.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=crossfire.zip",
     "file_name": "crossfire.zip",
-    "type": "Játék - Ügyességi",
+    "type": "Játék - Ügyességi - Lövöldözős",
     "date": "2019"
   },
   {
@@ -2392,6 +2347,24 @@
     "file_name": "csillaghullas.zip",
     "type": "Játék - Ügyességi",
     "date": "1987"
+  },
+  {
+    "title": "Csillagpor",
+    "description": "TVC Játék - Ügyességi - Lövöldözős",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/csillagpor.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=csillagpor.zip",
+    "file_name": "csillagpor.zip",
+    "type": "Játék - Ügyességi - Lövöldözős",
+    "date": "2026"
+  },
+  {
+    "title": "Csillagpor (64k+)",
+    "description": "TVC Játék - Ügyességi - Lövöldözős",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/csillagpor.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=csillagpor64kp.zip",
+    "file_name": "csillagpor64kp.zip",
+    "type": "Játék - Ügyességi - Lövöldözős",
+    "date": "2026"
   },
   {
     "title": "Csirkefalatok (f3)",
@@ -2914,6 +2887,33 @@
     "file_name": "drawingprogram.zip",
     "type": "Felhasználói - Rajzoló",
     "date": "1991"
+  },
+  {
+    "title": "Dustoff",
+    "description": "TVC Demo - Programozástechnikai",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/dustoff.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=DUSTOFF.ZIP",
+    "file_name": "DUSTOFF.ZIP",
+    "type": "Demo - Programozástechnikai",
+    "date": "2026"
+  },
+  {
+    "title": "Dyna",
+    "description": "TVC Játék - Ügyességi - Platformer",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/dyna.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=dyna.zip",
+    "file_name": "dyna.zip",
+    "type": "Játék - Ügyességi - Platformer",
+    "date": "2026"
+  },
+  {
+    "title": "Dyna (cracked)",
+    "description": "TVC Játék - Ügyességi - Platformer",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/dyna.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=dyna_crack.zip",
+    "file_name": "dyna_crack.zip",
+    "type": "Játék - Ügyességi - Platformer",
+    "date": "2026"
   },
   {
     "title": "Dáma",
@@ -3670,6 +3670,15 @@
     "file_name": "fizikaio.zip",
     "type": "Oktató - Fizika",
     "date": "1987"
+  },
+  {
+    "title": "FLAMMA - Capua gladiátoriskolája",
+    "description": "TVC Játék - Stratégia",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/flamma.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=flamma.zip",
+    "file_name": "flamma.zip",
+    "type": "Játék - Stratégia",
+    "date": "2026"
   },
   {
     "title": "Flight",
@@ -4492,20 +4501,20 @@
   },
   {
     "title": "Hajó",
-    "description": "Nincs befejezve a játék",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/hajor.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=hajor.zip",
-    "file_name": "hajor.zip",
-    "type": "Demo - Programdemo",
-    "date": ""
-  },
-  {
-    "title": "Hajó",
     "description": "TVC Játék - Ügyességi - Le Mans típusú",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/hajol.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=hajol.zip",
     "file_name": "hajol.zip",
     "type": "Játék - Ügyességi - Le Mans típusú",
+    "date": ""
+  },
+  {
+    "title": "Hajó",
+    "description": "Nincs befejezve a játék",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/hajor.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=hajor.zip",
+    "file_name": "hajor.zip",
+    "type": "Demo - Programdemo",
     "date": ""
   },
   {
@@ -4977,6 +4986,15 @@
     "date": "1994"
   },
   {
+    "title": "Hypercars",
+    "description": "TVC Játék - Ügyességi - Sport",
+    "image_url": "",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=hypercars.zip",
+    "file_name": "hypercars.zip",
+    "type": "Játék - Ügyességi - Sport",
+    "date": "2026"
+  },
+  {
     "title": "Három dimenziós ábrázolás",
     "description": "Egy repülögép 3D-ben. A menüpontokat nem sikerült használni.",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/haromdim.gif",
@@ -5020,6 +5038,15 @@
     "file_name": "idom.zip",
     "type": "Oktató - Matematika",
     "date": "1992"
+  },
+  {
+    "title": "Időkastély",
+    "description": "TVC Játék - Szöveges kaland",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/idokastely.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=idokastely.zip",
+    "file_name": "idokastely.zip",
+    "type": "Játék - Szöveges kaland",
+    "date": "2026"
   },
   {
     "title": "Ikari Warrior",
@@ -5221,7 +5248,7 @@
   },
   {
     "title": "Jukebox",
-    "description": "TVC Demo - Zene/Hang/Kép",
+    "description": "a Jukebox csak ez 1-es slotban fogadja el a Multichip hangkártyát!",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/jukebox.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=jukebox.zip",
     "file_name": "jukebox.zip",
@@ -5356,19 +5383,19 @@
   },
   {
     "title": "Karate",
-    "description": "TVC Játék - Ügyességi - Verekedős",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/karateg.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=karateg.zip",
-    "file_name": "karateg.zip",
+    "description": "verekedős játék",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/karate.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=karate.zip",
+    "file_name": "karate.zip",
     "type": "Játék - Ügyességi - Verekedős",
     "date": ""
   },
   {
     "title": "Karate",
-    "description": "verekedős játék",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/karate.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=karate.zip",
-    "file_name": "karate.zip",
+    "description": "TVC Játék - Ügyességi - Verekedős",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/karateg.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=karateg.zip",
+    "file_name": "karateg.zip",
     "type": "Játék - Ügyességi - Verekedős",
     "date": ""
   },
@@ -7480,21 +7507,21 @@
   },
   {
     "title": "Meteor",
-    "description": "TVC Játék - Ügyességi",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/meteor.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=meteor.zip",
-    "file_name": "meteor.zip",
-    "type": "Játék - Ügyességi",
-    "date": ""
-  },
-  {
-    "title": "Meteor",
     "description": "TVC Játék - Ügyességi - Lövöldözős",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/meteor88.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=meteor88.zip",
     "file_name": "meteor88.zip",
     "type": "Játék - Ügyességi - Lövöldözős",
     "date": "1988"
+  },
+  {
+    "title": "Meteor",
+    "description": "TVC Játék - Ügyességi",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/meteor.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=meteor.zip",
+    "file_name": "meteor.zip",
+    "type": "Játék - Ügyességi",
+    "date": ""
   },
   {
     "title": "Meteor and Pirate",
@@ -7759,21 +7786,21 @@
   },
   {
     "title": "Monoszkóp",
-    "description": "TVC Demo - Kép/Animáció",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/monoszkop2.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=monoszkop2.zip",
-    "file_name": "monoszkop2.zip",
-    "type": "Demo - Kép/Animáció",
-    "date": "1987"
-  },
-  {
-    "title": "Monoszkóp",
     "description": "egy klasszikus monoscope, scrollal",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/monoszkop.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=monoszkop.zip",
     "file_name": "monoszkop.zip",
     "type": "Demo - Kép/Animáció",
     "date": "2007"
+  },
+  {
+    "title": "Monoszkóp",
+    "description": "TVC Demo - Kép/Animáció",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/monoszkop2.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=monoszkop2.zip",
+    "file_name": "monoszkop2.zip",
+    "type": "Demo - Kép/Animáció",
+    "date": "1987"
   },
   {
     "title": "Monty on the run",
@@ -8199,6 +8226,15 @@
     "date": "2022"
   },
   {
+    "title": "Nonogram 2026",
+    "description": "TVC Játék - Logikai - egyéb",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/nonogram2026.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=NONOGRAM2026.ZIP",
+    "file_name": "NONOGRAM2026.ZIP",
+    "type": "Játék - Logikai - egyéb",
+    "date": "2026"
+  },
+  {
     "title": "Novotrade-Copy (f2)",
     "description": "Vajon azért az a neve, ami, mert csak azt tudja másolni, vagy mert ők készítették?",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/novotrade-copy.gif",
@@ -8505,6 +8541,15 @@
     "date": "1986"
   },
   {
+    "title": "Orgona 4",
+    "description": "TVC Felhasználói - Zene/Hang",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/orgona4.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=ORGONA4.ZIP",
+    "file_name": "ORGONA4.ZIP",
+    "type": "Felhasználói - Zene/Hang",
+    "date": "2026"
+  },
+  {
     "title": "Orgona3",
     "description": "TVC Felhasználói - Zene/Hang",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/orgona3.gif",
@@ -8533,19 +8578,19 @@
   },
   {
     "title": "Ostrom",
-    "description": "TVC Játék - Ügyességi",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/ostromdeak.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=ostromdeak.zip",
-    "file_name": "ostromdeak.zip",
+    "description": "dobáld meg vasgolyóval a felmászni akaró csávókat :)",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/ostrom.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=ostrom.zip",
+    "file_name": "ostrom.zip",
     "type": "Játék - Ügyességi",
     "date": ""
   },
   {
     "title": "Ostrom",
-    "description": "dobáld meg vasgolyóval a felmászni akaró csávókat :)",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/ostrom.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=ostrom.zip",
-    "file_name": "ostrom.zip",
+    "description": "TVC Játék - Ügyességi",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/ostromdeak.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=ostromdeak.zip",
+    "file_name": "ostromdeak.zip",
     "type": "Játék - Ügyességi",
     "date": ""
   },
@@ -8901,6 +8946,15 @@
     "date": ""
   },
   {
+    "title": "Pinball Dreams",
+    "description": "TVC Egyéb - Pinball",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/pdreams.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=pdreams.zip",
+    "file_name": "pdreams.zip",
+    "type": "Egyéb - Pinball",
+    "date": "2026"
+  },
+  {
     "title": "Pink Panther 1.",
     "description": "TVC Játék - Ügyességi",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/pink_panther_1.gif",
@@ -9072,9 +9126,27 @@
     "date": "2023"
   },
   {
+    "title": "Prison breed",
+    "description": "TVC Játék - Ügyességi - Lövöldözős",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/prisonbreed.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=PrisonBreed_TVC.zip",
+    "file_name": "PrisonBreed_TVC.zip",
+    "type": "Játék - Ügyességi - Lövöldözős",
+    "date": "2026"
+  },
+  {
+    "title": "Prisoner",
+    "description": "TVC Játék - Logikai - Kirakó",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/prisoner.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=prisoner.zip",
+    "file_name": "prisoner.zip",
+    "type": "Játék - Logikai - Kirakó",
+    "date": "2026"
+  },
+  {
     "title": "Profimon (wav)",
     "description": "TVC Felhasználói - Programozási segédeszköz/modul",
-    "image_url": "",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/profimon.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=profimon.zip",
     "file_name": "profimon.zip",
     "type": "Felhasználói - Programozási segédeszköz/modul",
@@ -9801,6 +9873,15 @@
     "date": "1988"
   },
   {
+    "title": "S.Mario",
+    "description": "TVC Játék - Ügyességi - Platformer",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/smario.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=smario.zip",
+    "file_name": "smario.zip",
+    "type": "Játék - Ügyességi - Platformer",
+    "date": "2026"
+  },
+  {
     "title": "Sajtvájó (v1)",
     "description": "TVC Játék - Ügyességi",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/sajtvajo.gif",
@@ -10323,6 +10404,24 @@
     "date": ""
   },
   {
+    "title": "State of the art",
+    "description": "TVC Demo - Zene/Hang/Kép",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/StateOfTheArt_TVC.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=StateOfTheArt_TVC.zip",
+    "file_name": "StateOfTheArt_TVC.zip",
+    "type": "Demo - Zene/Hang/Kép",
+    "date": "2026"
+  },
+  {
+    "title": "State of the art (256k+)",
+    "description": "TVC Demo - Zene/Hang/Kép",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/StateOfTheArt_256.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=StateOfTheArt_256.zip",
+    "file_name": "StateOfTheArt_256.zip",
+    "type": "Demo - Zene/Hang/Kép",
+    "date": "2026"
+  },
+  {
     "title": "Status",
     "description": "hálózati státusz lekérdező program",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/status.gif",
@@ -10539,6 +10638,15 @@
     "date": "1992"
   },
   {
+    "title": "Szakdt csöves",
+    "description": "TVC Játék - Szöveges kaland",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/csoves.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=CSOVES.ZIP",
+    "file_name": "CSOVES.ZIP",
+    "type": "Játék - Szöveges kaland",
+    "date": "2026"
+  },
+  {
     "title": "Szakmai számítások",
     "description": "Esztárgálási, marási, gyalulási számítások.",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/szakmaiszamitasok.gif",
@@ -10685,6 +10793,15 @@
   {
     "title": "Szoliter",
     "description": "Kikugi/szoliter játék. Lépegesd át a bogyókat, az átlépett eltűnik, tűnjön el mind.",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/szolit86.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=szolit86.zip",
+    "file_name": "szolit86.zip",
+    "type": "Játék - Logikai - Soliter/Kikugi típusú",
+    "date": "1986"
+  },
+  {
+    "title": "Szoliter",
+    "description": "Kikugi/szoliter játék. Lépegesd át a bogyókat, az átlépett eltűnik, tűnjön el mind.",
     "image_url": "https://tvc.homeserver.hu/html/gamepic/szoliter.gif",
     "download_url": "https://tvc.homeserver.hu/dl.php?file=szoliter.zip",
     "file_name": "szoliter.zip",
@@ -10699,15 +10816,6 @@
     "file_name": "szolitjg.zip",
     "type": "Játék - Logikai - Soliter/Kikugi típusú",
     "date": "2003"
-  },
-  {
-    "title": "Szoliter",
-    "description": "Kikugi/szoliter játék. Lépegesd át a bogyókat, az átlépett eltűnik, tűnjön el mind.",
-    "image_url": "https://tvc.homeserver.hu/html/gamepic/szolit86.gif",
-    "download_url": "https://tvc.homeserver.hu/dl.php?file=szolit86.zip",
-    "file_name": "szolit86.zip",
-    "type": "Játék - Logikai - Soliter/Kikugi típusú",
-    "date": "1986"
   },
   {
     "title": "Szolnok címer",
@@ -11221,6 +11329,15 @@
     "file_name": "tankcsata.zip",
     "type": "Játék - Ügyességi",
     "date": "1988"
+  },
+  {
+    "title": "TapAway",
+    "description": "TVC Játék - Logikai - egyéb",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/tapaway.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=TapAway.zip",
+    "file_name": "TapAway.zip",
+    "type": "Játék - Logikai - egyéb",
+    "date": "2026"
   },
   {
     "title": "Tapedos",
@@ -13030,6 +13147,15 @@
     "file_name": "demo02.zip",
     "type": "Demo - Programdemo",
     "date": "1991"
+  },
+  {
+    "title": "Wizard of wor",
+    "description": "TVC Játék - Ügyességi - Lövöldözős",
+    "image_url": "https://tvc.homeserver.hu/html/gamepic/wow.gif",
+    "download_url": "https://tvc.homeserver.hu/dl.php?file=wow.zip",
+    "file_name": "wow.zip",
+    "type": "Játék - Ügyességi - Lövöldözős",
+    "date": "2026"
   },
   {
     "title": "Wolf 3D",
