@@ -3488,9 +3488,19 @@ registerProcessor('ep-output', EPOutput);
     if (snapshots.length) {
       loadSnapshotFile(snapshots[0]);
     } else if (disks.length) {
-      // with two disk images, the second one goes into drive B:
+      // with two disk images, the second one goes into drive B: (in name
+      // order, e.g. disk1 -> A:, disk2 -> B:, whatever order the browser
+      // gives them in)
+      disks.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
       if (disks.length > 1) loadDiskFileB(disks[1]);
       loadDiskFile(disks[0]);
+      if (disks.length > 1) {
+        // the message names both drives
+        const shown = statusMsg.textContent;
+        const both = 'A: ' + disks[0].name + ', B: ' + disks[1].name;
+        const isError = !!shown && !statusMsg.style.color;   // an error stays as it is
+        if (!isError) setMessage(shown ? shown + ' · ' + both : both);
+      }
     } else if (tapes.length) {
       loadTapeFile(tapes[0]);
     } else if (machine.type === 1 && tvcSlotOf(SLOT_CARD256) >= 0 && !startable.some(isStartable)) {
