@@ -620,7 +620,8 @@ a PSRAM drive megszűnik, a flash drive útvonala visszaáll a gyökérre.
 - **vSID**: a kártya SID-emulációja (`tvc-sid.c`, a firmware saját kódja) szól a TVC
   hangjával keverve, a kártyán használt mintavétellel (985 kHz-es SID-órajel, 41 kHz-es
   minták, szűrő nélkül, mint a firmware-ben); a `$E0`–`$FF` regiszterek írhatók-olvashatók
-  (a 27/28 az OSC3/ENV3 értéke). A firmware a reset után az első hangot csak a gate bit
+  (a 27/28 az OSC3/ENV3 értéke). A kimenet egyenszintjét a keverés előtt szűrő veszi le (mint
+  a kártyán az AC-csatolás), így a tétlen vSID nem hat a többi kártya hangjára. A firmware a reset után az első hangot csak a gate bit
   0 → 1 váltásánál indítja;
 - **egér**: a 🖱 gombbal (TVC-n, ha a kártya be van téve) a böngésző egere a kártya USB-egere lesz
   (relatív mozgás, három gomb, sebesség-regiszter); kilépés: Esc. Az első mozdulattól a

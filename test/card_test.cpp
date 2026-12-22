@@ -123,6 +123,47 @@ static void graphicsChecks(TVC256kpp &c)
   CHECK(c.irqActive());
   rd(c, 0x20, 0x96);
   CHECK(!c.irqActive());
+  // vSID: an idle card adds nothing to the other cards' sound
+  {
+    int32_t l = 0, r = 0;
+    for (int i = 0; i < 1000; i++)
+      c.renderAudio(l, r);
+    CHECK(l == 0 && r == 0);
+  }
+  // samples played with the volume register (1 kHz, 0 / 15) are heard, and
+  // swing around zero. The voices have to give a constant level for this
+  // (pulse with the test bit): the firmware's output is 0 without a voice.
+  for (int v = 0; v < 21; v += 7) {
+    wr(c, 0x20, 0xE0 + v + 6, 0xF0);
+    wr(c, 0x20, 0xE0 + v + 4, 0x48);
+  }
+  for (int i = 0; i < 100; i++) {
+    int32_t l = 0, r = 0;
+    c.renderAudio(l, r);
+  }
+  for (int v = 0; v < 21; v += 7)
+    wr(c, 0x20, 0xE0 + v + 4, 0x49);
+  {
+    int32_t mn = 1 << 30, mx = -(1 << 30);
+    for (int i = 0; i < 390625; i++) {          // 1 s
+      if (i % 195 == 0)
+        wr(c, 0x20, 0xE0 + 24, (i / 195) & 1 ? 15 : 0);
+      int32_t l = 0, r = 0;
+      c.renderAudio(l, r);
+      if (i > 300000) { if (l < mn) mn = l; if (l > mx) mx = l; }
+    }
+    CHECK(mx - mn > 30000 && mx + mn > -2000 && mx + mn < 2000);
+  }
+  // the voices off: the output returns to zero
+  for (int v = 0; v < 21; v += 7) {
+    wr(c, 0x20, 0xE0 + v + 4, 0x40);
+    wr(c, 0x20, 0xE0 + v + 6, 0x00);
+  }
+  for (int i = 0; i < 781250; i++) {            // 2 s
+    int32_t l = 0, r = 0;
+    c.renderAudio(l, r);
+    if (i == 781249) CHECK(l == 0 && r == 0);
+  }
   // vSID: a sawtooth tone at full volume makes the output move
   wr(c, 0x20, 0xE0 + 24, 15);                   // volume
   wr(c, 0x20, 0xE0 + 0, 0x00); wr(c, 0x20, 0xE0 + 1, 0x20);   // ~490 Hz
