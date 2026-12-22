@@ -216,6 +216,37 @@ def unit_checks():
     print("unit: " + r.stdout.strip().splitlines()[-1])
     return 0 if r.returncode == 0 else 1
 
+def audio_checks():
+    """The TVC256k++ must not change the sound of the other cards while its
+    vSID is idle, and the vSID itself must be heard (test/native_audio.cpp)."""
+    import array
+    exe = build("test/native_audio.cpp", "audio_harness")
+    rom = os.path.join(OBJ, "audio.rom")
+    with open(rom, "wb") as f:
+        f.write(bytes([0xF3, 0x18, 0xFE]).ljust(16384, b"\0"))     # DI; JR $
+    def play(card, what):
+        a = array.array("f")
+        a.frombytes(subprocess.check_output([exe, rom, str(card), what]))
+        return a
+    def rms(a):
+        m = sum(a) / len(a)
+        return (sum((x - m) ** 2 for x in a) / len(a)) ** 0.5
+    bad = 0
+    def check(name, ok, info):
+        print("audio: %s: %s (%s)" % (name, "OK" if ok else "FAIL", info))
+        return 0 if ok else 1
+    ref = play(0, "opl")
+    for what, name in (("opl", "volume 0"), ("oplvol", "volume 15, no voice")):
+        a = play(1, what)
+        diff = max(abs(x - y) for x, y in zip(a, ref)) if len(a) == len(ref) else 9.0
+        bad += check("OPL2 with an idle vSID (%s)" % name, rms(ref) > 0.05 and diff < 0.001,
+                     "rms %.4f, without the card %.4f, max. difference %.5f" % (rms(a), rms(ref), diff))
+    for what, name in (("sid", "tone"), ("pulse", "three voices"), ("digi", "samples (volume register)")):
+        a = play(1, what)
+        bad += check("vSID " + name,
+                     rms(a) > 0.02, "rms %.4f" % rms(a))
+    return bad
+
 def fs_checks(repo):
     """Card file system without any Z80 code (test/card_fs_test.cpp)."""
     files = card_repo_files(repo)
@@ -305,6 +336,7 @@ def main():
     args = ap.parse_args()
     repo = args.card_repo if os.path.isdir(args.card_repo) else None
     bad += unit_checks()
+    bad += audio_checks()
     if repo:
         bad += fs_checks(repo)
     else:

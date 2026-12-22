@@ -4,6 +4,7 @@
 #include "tvc256kpp.hpp"
 #include "card/card_shim.h"
 #include "card/tvc-card.h"
+#include <cmath>
 #include <cstring>
 
 namespace {
@@ -176,6 +177,7 @@ void TVC256kpp::setDefaults()
   TVC256kppFS::powerOn();                 // no PSRAM drive, root directory
   card_power_on();                        // graphics, functions
   card_sid_power_on();
+  sidDC_ = double(card_sid_clock(0));     // silent from the start
   card_int_active = false;
   currentOverlay_ = (const uint8_t *) 0;
 }
@@ -573,11 +575,18 @@ void TVC256kpp::renderAudio(int32_t &outLeft, int32_t &outRight)
     return;
   // SID clocks (336 MHz / 341) per TVC audio sample (1562500 / 4 Hz), 16.16
   const uint32_t step = uint32_t((336000000.0 / 341.0) / 390625.0 * 65536.0 + 0.5);
-  // the card's PWM output (0..65535): as a signal around the middle level;
-  // its DC part (e.g. the volume register, used for samples) is removed by
-  // the audio converter's DC blocking filter, as the card's output is AC
-  // coupled
-  int32_t x = int32_t(card_sid_clock(step)) - 32768;
+  // The card's PWM output (0..65535) is AC coupled: its DC level, about 100
+  // while the voices are silent and up to the middle or above when they
+  // sound, is removed here, before the mixing, as the mixer cuts the sum of
+  // the cards' signals to 0..65535. First order high-pass filter at
+  // 390625 Hz / 2^15 / (2 * pi) = 1.9 Hz: it keeps the samples played with
+  // the volume register, and is well below the 10 Hz DC blocking filters of
+  // the audio converter. At most the middle level is subtracted: this way the
+  // vSID's own signal never goes below the range of the mixer.
+  double out = double(card_sid_clock(step));
+  sidDC_ += (out - sidDC_) * (1.0 / 32768.0);
+  double dc = (sidDC_ < 32768.0 ? sidDC_ : 32768.0);
+  int32_t x = int32_t(std::floor(out - dc + 0.5));
   outLeft += x;
   outRight += x;
 }
