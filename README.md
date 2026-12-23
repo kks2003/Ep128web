@@ -199,6 +199,10 @@ megosztó linkje nem). Ha nem sikerül, egy ablak megmondja, miért (a szerver
 nem engedi, `http://` cím a https-es oldalon, HTTP-hiba, nem elérhető
 szerver), és mi a teendő; letiltott letöltésnél egy gombbal új lapon
 megnyitja a címet, hogy a fájlt kézzel le lehessen tölteni és a képre húzni.
+Több programot tartalmazó ZIP-nél a `start=` adja meg, melyiket indítsa:
+`#m=tvc64p-22&url=https://…/jatekok.zip&start=JATEK.CAS` (a kis- és nagybetű
+mindegy, a kiterjesztés elhagyható); nélküle a szokásos választó jelenik meg.
+A „🔗 Link” a választóban kiválasztott programot is beleteszi.
 Katalógusprogram: `#p=jatek.zip&t=Játék neve (64k+)` – a tvc.homeserver.hu
 programjai közül tölti be; a cím jelölői ((64k+), (DOS), (UPM), (256k++),
 (2dfx)) választják ki a gépet és a kártyákat, gép nélkül megadva pedig TVC-n
