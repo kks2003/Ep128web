@@ -3334,7 +3334,12 @@ registerProcessor('ep-output', EPOutput);
     for (const n of names) {
       const b = document.createElement('button');
       b.textContent = n;
-      b.onclick = () => { box.hidden = true; startProgram(n); canvas.focus({ preventScroll: true }); };
+      b.onclick = () => {
+        box.hidden = true;
+        if (shareSrc) shareSrc.start = n;   // the share link starts the same one
+        startProgram(n);
+        canvas.focus({ preventScroll: true });
+      };
       list.appendChild(b);
     }
     showChooser(box);
@@ -3441,6 +3446,19 @@ registerProcessor('ep-output', EPOutput);
   const hasTvcFiles = (progs, tapes) => progs.some((f) => extOf(f.name) === 'cas') ||
                                         tapes.some((f) => extOf(f.name) === 'wav');
 
+  // the file to start, given by the share link's start parameter: one of
+  // the stored names, case-insensitively, with or without its extension, or
+  // a file in a ZIP's folder (stored as folder_name)
+  let startWanted = null;
+  function findStartFile(want, names) {
+    const w = String(want).trim().toLowerCase();
+    const strip = (n) => n.replace(/\.[^.]*$/, '');
+    return names.find((n) => n.toLowerCase() === w) ||
+           names.find((n) => n.toLowerCase().endsWith('_' + w)) ||
+           names.find((n) => strip(n.toLowerCase()) === w) ||
+           names.find((n) => strip(n.toLowerCase()).endsWith('_' + w)) || null;
+  }
+
   function processLoadedFiles(files) {
     const of = (kind) => files.filter((f) => fileKind(f) === kind);
     const cartridges = of('cartridge');
@@ -3485,6 +3503,11 @@ registerProcessor('ep-output', EPOutput);
     // all other files go to the FILE: directory, so that programs which
     // load further files at run time find them there
     const startable = storeProgramFiles(progFiles);
+    // the program to start, given by the link (#...&start=NAME.CAS)
+    const want = startWanted;
+    startWanted = null;
+    const wanted = want ? findStartFile(want, lastStoredFiles) : null;
+    if (want && !wanted && progFiles.length) setMessage(T('Nincs ilyen fájl a betöltöttek között: ') + want, true);
     if (snapshots.length) {
       loadSnapshotFile(snapshots[0]);
     } else if (disks.length) {
@@ -3509,6 +3532,8 @@ registerProcessor('ep-output', EPOutput);
       putFilesOnCard(lastStoredFiles);
     } else if (machine.type === 1 && nanoSdPreferred() && !startable.some(isStartable)) {
       putFilesOnSd(lastStoredFiles);      // the same with the NanoSD card's SD card
+    } else if (wanted) {
+      startProgram(wanted);
     } else if (startable.length === 1) {
       startProgram(startable[0]);
     } else if (startable.length > 1) {
@@ -10044,6 +10069,7 @@ ep.log('CTRL+ESC megnyomva');`)
     return q;
   }
   async function runShare(q) {
+    startWanted = q.get('start') || null;
     try {
       if (q.get('p')) {
         const name = q.get('p');
@@ -10071,6 +10097,8 @@ ep.log('CTRL+ESC megnyomva');`)
     } catch (e) {
       setMessage(T('A link programja nem tölthető be: ') + T(T(String(e.message || e))), true);
     }
+    if (q.get('start') && shareSrc) shareSrc.start = q.get('start');
+    startWanted = null;
   }
   // downloads a file of another site; when it fails, why: the server does
   // not allow other sites to download it (CORS: the browser blocks the
@@ -10140,6 +10168,7 @@ ep.log('CTRL+ESC megnyomva');`)
     } else {
       note = T(' (program nélkül: tölts be egyet, és az is belekerül)');
     }
+    if (shareSrc && shareSrc.start && (q.has('p') || q.has('url') || q.has('f'))) q.set('start', shareSrc.start);
     const link = location.origin + location.pathname + '#' + q.toString();
     try {
       await navigator.clipboard.writeText(link);

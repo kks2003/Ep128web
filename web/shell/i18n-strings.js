@@ -3,6 +3,7 @@
 // rows are whole HTML blocks (data-i18n-html="name" in index.html).
 // A text missing here stays Hungarian.
 window.EP_I18N_STRINGS = [
+  ["Nincs ilyen fájl a betöltöttek között: ","No such file among the loaded ones: ","Keine solche Datei unter den geladenen: ","Серед завантажених немає такого файлу: "],
   ["Indítások – weboldal / MCP: {0} / {1}","Starts – web page / MCP: {0} / {1}","Starts – Webseite / MCP: {0} / {1}","Запуски – вебсторінка / MCP: {0} / {1}"],
   ["Hányszor töltötték be az oldalt böngészőben, illetve az MCP-szerveren át (AI)","How many times the page was loaded in a browser, and through the MCP server (AI)","Wie oft die Seite im Browser bzw. über den MCP-Server (KI) geladen wurde","Скільки разів сторінку завантажили в браузері та через MCP-сервер (ШІ)"],
   ["A program egy fájlt kér a FILE: eszközről. Add meg a nevét (Mégse: nem ad fájlt):","The program asks for a file on the FILE: device. Enter its name (Cancel: no file):","Das Programm verlangt eine Datei vom Gerät FILE:. Gib ihren Namen ein (Abbrechen: keine Datei):","Програма запитує файл із пристрою FILE:. Введіть його назву (Скасувати: без файлу):"],
