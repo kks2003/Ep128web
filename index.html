@@ -12,12 +12,12 @@
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   } catch (e) { }
 </script>
-<link rel="stylesheet" href="style.css?v=202612241221-2fa402c">
+<link rel="stylesheet" href="style.css?v=202612241434-be032cd">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#1b1f45">
-<meta name="build" content="202612241221-2fa402c">
+<meta name="build" content="202612241434-be032cd">
 </head>
 <body>
 <header id="bar">
@@ -62,6 +62,10 @@
       <label class="item check" title="Bekapcsolva a betöltött fájlhoz illő gépre vált (pl. .com, .tap: Enterprise; .cas, .wav: TVC; Enterprise lemez: EXDOS-os gép; a katalógus programjai a címük szerinti TVC-re, kártyákkal). Kikapcsolva a gép marad, ami van. A mentések mindig a saját gépükre váltanak."><input type="checkbox" id="auto-machine"> Automatikus gépváltás</label>
       <label class="sel item" data-tvc title="Mit tegyen a TVC egy ráhúzott VT-DOS lemezzel: a könyvtárát mutatja (EXT 2, DIR), betölti az első programot (LOAD &quot;*&quot;), vagy csak beteszi az A: meghajtóba">TVC lemez ráhúzásakor
         <select id="tvc-disk-action"><option value="dir">könyvtár (DIR)</option><option value="load">LOAD "*"</option><option value="none">semmi</option></select></label>
+      <label class="sel item" id="tvc-mouse-row" hidden title="Az egér a TVC-n: a TVC256k++ kártya USB-egere, vagy Amiga-egér a GameCard egyik joystick-csatlakozóján (a programok kvadratúra-jelként olvassák a joystick iránybitjein: alap+2 = 3., alap+3 = 4. joystick). Az egér befogása (🖱) alatt van a csatlakozóban; addig az arra irányított joystick nem hat.">TVC egér
+        <select id="tvc-mouse"><option value="card256">USB-egér (256k++)</option><option value="gc3">Amiga-egér (GameCard 3)</option><option value="gc4">Amiga-egér (GameCard 4)</option></select></label>
+      <label class="sel item" data-needs="tvc-mouse-row" title="Az Amiga-egér érzékenysége: hány kvadratúra-lépés egy képernyőpixelnyi egérmozgás">Amiga-egér érzékenysége
+        <select id="amiga-sens"><option value="0.5">0,5×</option><option value="1">1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
     </div></div>
     <div class="menu"><button class="menu-btn">Nézet</button><div class="drop">
       <label class="sel item">Kép
@@ -119,7 +123,7 @@
       <a class="item" href="https://github.com/kks2003/Ep128web" target="_blank" rel="noopener">Ep128web a GitHubon</a>
       <a class="item" href="https://github.com/istvan-v/ep128emu" target="_blank" rel="noopener">ep128emu (Varga István)</a>
       <hr>
-      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.24 13:21 · 2fa402c</small></div>
+      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.24 15:34 · be032cd</small></div>
     </div></div>
   </nav>
   <div id="quick">
@@ -708,12 +712,12 @@
     <p class="small" id="help-stats" hidden></p>
   </dialog>
 
-<script src="i18n-strings.js?v=202612241221-2fa402c"></script>
-<script src="i18n.js?v=202612241221-2fa402c"></script>
-<script src="ep128emu.js?v=202612241221-2fa402c"></script>
-<script src="screenfx.js?v=202612241221-2fa402c"></script>
-<script src="ep-configs.js?v=202612241221-2fa402c"></script>
-<script src="ep128.js?v=202612241221-2fa402c"></script>
-<script src="ui.js?v=202612241221-2fa402c"></script>
+<script src="i18n-strings.js?v=202612241434-be032cd"></script>
+<script src="i18n.js?v=202612241434-be032cd"></script>
+<script src="ep128emu.js?v=202612241434-be032cd"></script>
+<script src="screenfx.js?v=202612241434-be032cd"></script>
+<script src="ep-configs.js?v=202612241434-be032cd"></script>
+<script src="ep128.js?v=202612241434-be032cd"></script>
+<script src="ui.js?v=202612241434-be032cd"></script>
 </body>
 </html>
