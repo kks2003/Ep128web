@@ -265,6 +265,11 @@ A panelt a kép alatti sor végén lévő 💾 gomb nyitja/csukja (alapból csuk
   megnyomható). A beállítást az oldal megjegyzi.
 - **Sebesség**: a Turbó gomb melletti választóval 25%–400%. 100%-tól eltérő
   sebességen nincs hang.
+- **Z80 órajel (EP)**: a Gép menüben 4 MHz (alap) és 6–20 MHz között, a
+  turbós Enterprise-ok kipróbálásához. Csak a processzor gyorsul: a DAVE (hang,
+  időzítők, 50 Hz-es megszakítás) és a NICK (kép) órajele a turbókártyákhoz
+  hasonlóan változatlan; 5 MHz fölött az ep128emu 2 várakozó ciklust számol a
+  memória-hozzáférésekhez. Azonnal érvényes, reset nélkül; az oldal megjegyzi.
 
 ### Lemezmeghajtók (A:, B:)
 

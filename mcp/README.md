@@ -72,7 +72,8 @@ A machine stopped by the debugger (breakpoint, `debug_control pause`) does not r
 | Tool | |
 | --- | --- |
 | `emulator_start` | Opens the page and waits for the BASIC prompt; optional `machine` |
-| `list_machines`, `set_machine` | Machines; switch with a cold start (TVC `slots`, 2dfx `fx`) |
+| `list_machines`, `set_machine` | Machines; switch with a cold start (TVC `slots`, 2dfx `fx`, EP `cpu_mhz`) |
+| `cpu_clock` | Enterprise Z80 clock in MHz (turbo machines), at once, without a reset; DAVE and NICK keep their clocks |
 | `load_file` | A local path or URL: programs start by themselves, tapes, disks, snapshots, ROMs |
 | `type_text`, `press_key` | Typing (`\n` = Enter) and holding a key; returns the screen text |
 | `key_down`, `key_up` | Hold / release keys and joystick directions (`Joy1Fire`…) across calls |
