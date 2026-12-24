@@ -223,11 +223,12 @@ server.registerTool('set_machine', {
     slots: z.array(z.enum(['empty', 'file', 'vtdos', 'upm', 'gamecard', 'soundcard', 'card256', 'nanosd'])).length(4).optional()
       .describe('TVC expansion ports 0-3'),
     fx: z.boolean().optional().describe('the 2dfx graphics card'),
-    card256fw: z.enum(['0.24', '0.25']).optional().describe('the TVC256k++ card\'s firmware version (default: the one set on the page, 0.25)')
+    card256fw: z.enum(['0.24', '0.25']).optional().describe('the TVC256k++ card\'s firmware version (default: the one set on the page, 0.25)'),
+    cpu_mhz: z.number().min(2).max(50).optional().describe('Enterprise: the Z80 clock in MHz (turbo machines, e.g. 6, 7.12, 10; default 4 or the last one set; see cpu_clock)')
   }
-}, async ({ id, slots, fx, card256fw }) => {
-  await inPage(([i, s, f, w]) => ep.machine(i, Object.assign({}, s ? { slots: s } : {}, f !== null ? { fx: f } : {}, w ? { card256fw: w } : {})),
-    [id, slots || null, fx === undefined ? null : fx, card256fw || null]);
+}, async ({ id, slots, fx, card256fw, cpu_mhz }) => {
+  await inPage(([i, s, f, w, c]) => ep.machine(i, Object.assign({}, s ? { slots: s } : {}, f !== null ? { fx: f } : {}, w ? { card256fw: w } : {}, c ? { cpuClock: c } : {})),
+    [id, slots || null, fx === undefined ? null : fx, card256fw || null, cpu_mhz ? Math.round(cpu_mhz * 1e6) : null]);
   return text(await inPage(() => ({ state: ep.state(), screen: ep.screenText() })));
 });
 
@@ -286,6 +287,12 @@ server.registerTool('press_key', {
       ' — the key is held, and released ' + m + ' ms after debug_control continue (or key_up to release it now)';
   }, [key, ms || 100]));
 });
+
+server.registerTool('cpu_clock', {
+  title: 'Z80 clock',
+  description: 'Enterprise: sets the Z80 clock at once, without a reset (a turbo machine: e.g. 6, 7.12, 10 MHz; 4 = the standard). DAVE (sound, timers, the 50 Hz interrupt) and NICK (video) keep their own clocks, as on the turbo boards: only the CPU gets faster. Above 5 MHz ep128emu counts 2 wait cycles per memory access instead of 1. The page remembers the setting (also for later machines). Without mhz: the current clock. The TVC runs at 3.125 MHz.',
+  inputSchema: { mhz: z.number().min(2).max(50).optional() }
+}, async ({ mhz }) => text(await inPage((hz) => ({ cpuHz: ep.cpuClock(hz) }), mhz ? Math.round(mhz * 1e6) : null)));
 
 server.registerTool('screen_text', {
   title: 'Read the screen',

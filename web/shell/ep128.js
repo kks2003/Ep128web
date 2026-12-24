@@ -1502,6 +1502,36 @@
     setMessage(T('TVC Cartridge (bővítő modul) betöltve: ') + f.name);
   }
 
+  // the Z80 clock of the Enterprise (turbo machines): 0 = the standard
+  // 4 MHz; DAVE and NICK keep their clocks (ep128emu: above 5 MHz the memory
+  // accesses take 2 wait cycles, as on the turbo boards). The TVC keeps its
+  // 3.125 MHz.
+  let cpuClock = 0;
+  try { cpuClock = Number(localStorage.getItem('ep128web.cpuClock')) || 0; } catch (e) { }
+  const cpuClockHz = () => (machine && machine.type === 1 ? 3125000 : (cpuClock || 4000000));
+  function applyCpuClock() {
+    if (api && api.setCpuFrequency && machine && machine.type === 0) api.setCpuFrequency(cpuClock || 4000000);
+  }
+  function setCpuClock(hz) {
+    hz = Math.round(Number(hz) || 0);
+    if (hz === 4000000) hz = 0;
+    if (hz && (hz < 2000000 || hz > 50000000)) throw new Error('Z80 clock: 2 to 50 MHz (or 0: the standard 4 MHz)');
+    cpuClock = hz;
+    try { localStorage.setItem('ep128web.cpuClock', String(cpuClock)); } catch (e) { }
+    const el = $('cpu-clock');
+    if (el) {
+      if (![...el.options].some((o) => Number(o.value) === cpuClock)) {
+        const o = document.createElement('option');
+        o.value = String(cpuClock);
+        o.textContent = (cpuClock / 1e6).toLocaleString(LOCALE) + ' MHz';
+        el.appendChild(o);
+      }
+      el.value = String(cpuClock);
+    }
+    applyCpuClock();
+    return cpuClockHz();
+  }
+
   function applyMachine(m, coldReset) {
     machine = m;
     if (api && api.cardFw) api.cardFw(card256Fw);
@@ -1541,6 +1571,7 @@
       check(api.setMachineType(m.type), T('gép'));
       machineType = m.type;
       applyVolume();
+      applyCpuClock();
       if (tapeName && fileExists('/tape/' + tapeName))
         api.setTape('/tape/' + tapeName);
     }
@@ -2331,6 +2362,7 @@ registerProcessor('ep-output', EPOutput);
         check(api.setMachineType(type), T('gép'));
         machineType = type;
         machine = m;
+        applyCpuClock();
         updateLoadButton();
         applyVolume();
         renderKeyboard();
@@ -4515,6 +4547,18 @@ registerProcessor('ep-output', EPOutput);
       canvas.focus({ preventScroll: true });
     };
     sel.classList.toggle('on', speed !== 1);
+    // the Z80 clock of the Enterprise
+    const cs = $('cpu-clock');
+    if (cs) {
+      setCpuClock(cpuClock);
+      cs.classList.toggle('on', cpuClock !== 0);
+      cs.onchange = () => {
+        setCpuClock(Number(cs.value));
+        cs.classList.toggle('on', cpuClock !== 0);
+        setMessage(T('Z80 órajel: ') + (cpuClockHz() / 1e6).toLocaleString(LOCALE) + ' MHz');
+        canvas.focus({ preventScroll: true });
+      };
+    }
   }
 
   // --- quick saves: 4 slots with a picture (IndexedDB 'qs:n') ---
@@ -8882,6 +8926,7 @@ registerProcessor('ep-output', EPOutput);
         tvcSlots = v;
         try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
       }
+      if (opts.cpuClock !== undefined && m.type === 0) setCpuClock(opts.cpuClock);
       if (opts.card256fw !== undefined) setCard256Fw(String(opts.card256fw).replace(/^0\./, ''), true);
       if (opts.fx !== undefined) {
         fxOn = !!opts.fx;
@@ -8988,8 +9033,18 @@ registerProcessor('ep-output', EPOutput);
       breakError: dbgBreakError,
       tvcSlots: machine && machine.type === 1 ? tvcSlots.slice() : null, fx: fxOn,
       card256fw: machine && machine.type === 1 ? '0.' + card256Fw : null,
-      tvcBw: machine && machine.type === 1 ? tvcBw : null
+      tvcBw: machine && machine.type === 1 ? tvcBw : null,
+      cpuHz: cpuClockHz()
     }),
+    // the Z80 clock in Hz (Enterprise; turbo machines: e.g. 6e6, 7.12e6,
+    // 10e6; 0 = the standard 4 MHz); without an argument: the current one
+    cpuClock: (hz) => {
+      if (hz !== undefined && hz !== null) {
+        if (machine && machine.type === 1 && Number(hz) && Number(hz) !== 3125000) throw new Error('the TVC runs at 3.125 MHz; the Z80 clock can be set on the Enterprise');
+        if (!machine || machine.type === 0) setCpuClock(hz);
+      }
+      return cpuClockHz();
+    },
     tvcBw: (on) => {
       if (on !== undefined) {
         tvcBw = !!on;
@@ -9751,6 +9806,7 @@ ep.log('CTRL+ESC megnyomva');`)
       reset: ((f) => (...a) => { const r = f(...a); scheduleTvcDefDev(); return r; })(newState(c('ep_reset', 'number', ['number']))),
       run: c('ep_run', 'number', ['number']),
       setKey: c('ep_set_key', null, ['number', 'number']),
+      setCpuFrequency: c('ep_set_cpu_frequency', null, ['number']),
       epSdext: c('ep_ep_sdext', 'number', ['number', 'string']),
       frameBuffer: c('ep_frame_buffer', 'number', []),
       frameCount: c('ep_frame_count', 'number', []),

@@ -3,6 +3,10 @@
 // rows are whole HTML blocks (data-i18n-html="name" in index.html).
 // A text missing here stays Hungarian.
 window.EP_I18N_STRINGS = [
+  ["Z80 órajel: ","Z80 clock: ","Z80-Takt: ","Тактова частота Z80: "],
+  ["Z80 órajel (EP)","Z80 clock (EP)","Z80-Takt (EP)","Тактова частота Z80 (EP)"],
+  ["4 MHz (alap)","4 MHz (standard)","4 MHz (Standard)","4 МГц (стандарт)"],
+  ["A Z80 órajele (turbós Enterprise): a DAVE (hang, időzítők) és a NICK (kép) órajele nem változik, csak a processzor gyorsul; 5 MHz fölött az ep128emu 2 várakozó ciklust számol a memória-hozzáférésekhez, mint a turbókártyák. A változás azonnali, a beállítást az oldal megjegyzi.","The Z80 clock (turbo Enterprise): the clocks of DAVE (sound, timers) and NICK (picture) do not change, only the processor gets faster; above 5 MHz ep128emu counts 2 wait cycles for the memory accesses, as the turbo boards do. The change is immediate, and the page remembers it.","Der Z80-Takt (Turbo-Enterprise): die Takte von DAVE (Ton, Timer) und NICK (Bild) bleiben, nur der Prozessor wird schneller; über 5 MHz rechnet ep128emu wie die Turbokarten 2 Wartezyklen für die Speicherzugriffe. Die Änderung gilt sofort, die Seite merkt sie sich.","Тактова частота Z80 (турбо-Enterprise): частоти DAVE (звук, таймери) і NICK (зображення) не змінюються, прискорюється лише процесор; понад 5 МГц ep128emu рахує 2 цикли очікування для доступу до пам’яті, як турбоплати. Зміна діє одразу, сторінка її запам’ятовує."],
   ["Nincs ilyen fájl a betöltöttek között: ","No such file among the loaded ones: ","Keine solche Datei unter den geladenen: ","Серед завантажених немає такого файлу: "],
   ["Indítások – weboldal / MCP: {0} / {1}","Starts – web page / MCP: {0} / {1}","Starts – Webseite / MCP: {0} / {1}","Запуски – вебсторінка / MCP: {0} / {1}"],
   ["Hányszor töltötték be az oldalt böngészőben, illetve az MCP-szerveren át (AI)","How many times the page was loaded in a browser, and through the MCP server (AI)","Wie oft die Seite im Browser bzw. über den MCP-Server (KI) geladen wurde","Скільки разів сторінку завантажили в браузері та через MCP-сервер (ШІ)"],
