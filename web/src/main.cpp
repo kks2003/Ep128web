@@ -1552,6 +1552,21 @@ EMSCRIPTEN_KEEPALIVE void ep_set_tvc_ext_joy(int joyIndex, int state)
   }
 }
 
+// Amiga mouse on a GameCard joystick connector (joy 0: GameCard 3 = base+2,
+// 1: GameCard 4 = base+3); on = 0 unplugs it (the joystick works again)
+EMSCRIPTEN_KEEPALIVE void ep_amiga_mouse_enable(int on, int joy)
+{
+  TVCSoundCards::setAmigaMouse(on != 0, joy);
+}
+
+// the host mouse's movement in quadrature steps (+dx: right, +dy: down),
+// buttons bit 0: left
+EMSCRIPTEN_KEEPALIVE void ep_amiga_mouse(int dx, int dy, int buttons)
+{
+  if (machineType == 1 && TVCSoundCards::current)
+    TVCSoundCards::current->amigaMouseMove(dx, dy, buttons);
+}
+
 // TVC color / black-and-white switch: sets port 59h/5Dh bit 6 (0 = B&W)
 // and switches the video palette between color and luminance grayscale.
 EMSCRIPTEN_KEEPALIVE void ep_set_tvc_bw(int bw)

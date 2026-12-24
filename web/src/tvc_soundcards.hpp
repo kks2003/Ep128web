@@ -42,6 +42,18 @@ public:
   void saveState(std::vector<uint8_t> &out) const;
   bool loadState(const uint8_t *p, size_t n);
 
+  // Amiga mouse on a GameCard joystick connector (joy 0: base+2 = the
+  // TVC's joystick 3, 1: base+3 = joystick 4): the programs read it as
+  // quadrature signals on the direction lines (active low: bit 0 V, 1 H,
+  // 2 VQ, 3 HQ, 4 left button). The host's movement is queued; every read
+  // of the port makes at most one phase step per axis (and at most one per
+  // minStep cycles), so that the programs sampling it never see two steps
+  // at once (they would count the wrong direction).
+  static void setAmigaMouse(bool on, int joy);
+  static bool amigaMouseOn() { return s_amigaOn; }
+  static int amigaMouseJoy() { return s_amigaJoy; }
+  void amigaMouseMove(int dx, int dy, int buttons);
+
   // debugger: the chips' registers as written by the programs
   std::string debugInfo() const;
   static TVCSoundCards *current;        // the cards of the running TVC
@@ -70,6 +82,18 @@ private:
   void snWrite(int chip, uint8_t val);
 
   int gameCardPort() const;
+
+  // the Amiga mouse (see setAmigaMouse)
+  static bool s_amigaOn;
+  static int s_amigaJoy;
+  int m_amPhase[2];                     // X (H, HQ), Y (V, VQ): Gray phase 0-3
+  int m_amPend[2];                      // queued steps (+: right / down)
+  bool m_amBtn;
+  uint64_t m_amLastStep[2];
+  uint64_t m_amLastRead;
+  uint64_t m_amLastMove;
+  void amigaMouseReset();
+  uint8_t amigaMouseRead();
   int multiSoundPort() const;
 };
 

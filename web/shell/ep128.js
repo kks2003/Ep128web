@@ -3189,9 +3189,63 @@ registerProcessor('ep-output', EPOutput);
   // locked to the screen (the button starts it, Esc ends it): on the
   // Enterprise the EnterMice / PS/2 mouse of ep128emu, on the TVC the
   // TVC256k++ card's USB mouse
+  // the TVC's mouse: the TVC256k++ card's USB mouse, or an Amiga mouse on
+  // a GameCard joystick connector (3 or 4); the setting picks one when both
+  // cards are installed
+  let tvcMouse = 'card256', amigaSens = 1;
+  try {
+    tvcMouse = localStorage.getItem('ep128web.tvcMouse') || 'card256';
+    amigaSens = Number(localStorage.getItem('ep128web.amigaSens')) || 1;
+  } catch (e) { }
+  // what the TVC's mouse is now: 'card256', 'gc3', 'gc4' or '' (no card)
+  function tvcMouseMode() {
+    if (!machine || machine.type !== 1) return '';
+    const card = tvcSlotOf(SLOT_CARD256) >= 0, gc = tvcSlotOf(SLOT_GAMECARD) >= 0;
+    if (gc && (tvcMouse === 'gc3' || tvcMouse === 'gc4')) return tvcMouse;
+    if (card) return 'card256';
+    return gc ? (tvcMouse === 'gc4' ? 'gc4' : 'gc3') : '';
+  }
+  // the Amiga mouse is in its connector while the mouse is captured (the
+  // joystick of that connector does not work meanwhile)
+  let amigaAcc = [0, 0];
+  function applyAmigaMouse(on) {
+    const m = tvcMouseMode();
+    amigaAcc = [0, 0];
+    if (api && api.amigaMouseEnable) api.amigaMouseEnable(on && m.startsWith('gc') ? 1 : 0, m === 'gc4' ? 1 : 0);
+  }
+  function amigaMove(dx, dy, buttons) {
+    amigaAcc[0] += dx * amigaSens;
+    amigaAcc[1] += dy * amigaSens;
+    const sx = Math.trunc(amigaAcc[0]), sy = Math.trunc(amigaAcc[1]);
+    amigaAcc[0] -= sx;
+    amigaAcc[1] -= sy;
+    api.amigaMouse(sx, sy, buttons & 1);
+  }
+  function setTvcMouse(mode, sens) {
+    if (mode !== undefined && mode !== null) {
+      if (!['card256', 'gc3', 'gc4'].includes(mode)) throw new Error('TVC mouse: card256, gc3 or gc4');
+      tvcMouse = mode;
+      try { localStorage.setItem('ep128web.tvcMouse', mode); } catch (e) { }
+    }
+    if (sens !== undefined && sens !== null) {
+      amigaSens = Math.min(4, Math.max(0.25, Number(sens) || 1));
+      try { localStorage.setItem('ep128web.amigaSens', String(amigaSens)); } catch (e) { }
+    }
+    const a = $('tvc-mouse'), b = $('amiga-sens');
+    if (a) a.value = tvcMouse;
+    if (b) b.value = String(amigaSens);
+    applyAmigaMouse(document.pointerLockElement === canvas || amigaApiOn);
+    updateMouseButton();
+  }
+  let amigaApiOn = false;               // ep.amigaMouse() plugged it in
+
   function setupMouse() {
     const btn = $('btn-mouse');
     if (!btn) return;
+    const tm = $('tvc-mouse'), ts = $('amiga-sens');
+    if (tm) tm.onchange = () => { setTvcMouse(tm.value); canvas.focus({ preventScroll: true }); };
+    if (ts) ts.onchange = () => { setTvcMouse(null, ts.value); canvas.focus({ preventScroll: true }); };
+    setTvcMouse();
     const toCard = (b) => (b & 1) | ((b & 4) >> 1) | ((b & 2) << 1);   // left, middle, right
     let buttons = 0;
     const locked = () => document.pointerLockElement === canvas;
@@ -3203,13 +3257,22 @@ registerProcessor('ep-output', EPOutput);
     };
     document.addEventListener('pointerlockchange', () => {
       btn.classList.toggle('on', locked());
-      if (locked()) setMessage(isEP() ? T('Egér az Enterprise-on – kilépés: Esc') : T('Egér a TVC256k++ kártyán – kilépés: Esc'));
-      else { buttons = 0; if (ready) api.setMouse(0, 0, 0, 0); setMessage(''); }
-      // TVC256k++: one USB port, the mouse is in it only while captured
-      if (ready && !isEP()) api.cardMouse(locked() ? 1 : 0);
+      const amiga = !isEP() && tvcMouseMode().startsWith('gc');
+      if (locked()) {
+        setMessage(isEP() ? T('Egér az Enterprise-on – kilépés: Esc')
+          : amiga ? F(T('Amiga-egér a GameCard {0}. joystick-csatlakozóján – kilépés: Esc'), tvcMouseMode() === 'gc4' ? 4 : 3)
+          : T('Egér a TVC256k++ kártyán – kilépés: Esc'));
+      } else { buttons = 0; if (ready) { api.setMouse(0, 0, 0, 0); if (amiga) api.amigaMouse(0, 0, 0); } setMessage(''); }
+      // TVC256k++: one USB port, the mouse is in it only while captured;
+      // the Amiga mouse: in its joystick connector only while captured
+      if (ready && !isEP()) {
+        api.cardMouse(locked() && !amiga ? 1 : 0);
+        applyAmigaMouse(locked() || amigaApiOn);
+      }
     });
     canvas.addEventListener('mousemove', (e) => {
       if (!locked() || !ready) return;
+      if (!isEP() && tvcMouseMode().startsWith('gc')) { amigaMove(e.movementX | 0, e.movementY | 0, buttons); return; }
       // ep128emu takes the movement as previous - current position
       if (isEP()) api.setMouse(-(e.movementX | 0), -(e.movementY | 0), buttons, 0);
       else api.setMouse(e.movementX | 0, e.movementY | 0, buttons, 0);
@@ -3217,7 +3280,8 @@ registerProcessor('ep-output', EPOutput);
     const onButton = (e) => {
       if (!locked() || !ready) return;
       buttons = isEP() ? e.buttons & 0x1F : toCard(e.buttons);
-      api.setMouse(0, 0, buttons, 0);
+      if (!isEP() && tvcMouseMode().startsWith('gc')) api.amigaMouse(0, 0, buttons & 1);
+      else api.setMouse(0, 0, buttons, 0);
       e.preventDefault();
     };
     canvas.addEventListener('mousedown', onButton);
@@ -3235,12 +3299,18 @@ registerProcessor('ep-output', EPOutput);
   }
 
   // the mouse button is shown on the Enterprise, and on the TVC when the
-  // TVC256k++ card is installed
+  // TVC256k++ card or the GameCard (Amiga mouse) is installed
   function updateMouseButton() {
     const btn = $('btn-mouse');
     if (!btn) return;
-    btn.hidden = !(machine && (machine.type === 0 || (machine.type === 1 && tvcSlotOf(SLOT_CARD256) >= 0)));
-    btn.title = machine && machine.type === 0 ? T('Egér az Enterprise-nak (kilépés: Esc)') : T('Egér a TVC256k++ kártyának (kilépés: Esc)');
+    const m = tvcMouseMode();
+    btn.hidden = !(machine && (machine.type === 0 || m));
+    btn.title = machine && machine.type === 0 ? T('Egér az Enterprise-nak (kilépés: Esc)')
+      : m.startsWith('gc') ? F(T('Amiga-egér a GameCard {0}. joystick-csatlakozóján (kilépés: Esc)'), m === 'gc4' ? 4 : 3)
+      : T('Egér a TVC256k++ kártyának (kilépés: Esc)');
+    // the choice matters only with both cards
+    const row = $('tvc-mouse-row');
+    if (row) row.hidden = !(machine && machine.type === 1 && tvcSlotOf(SLOT_GAMECARD) >= 0);
   }
 
   // --- demo recording: the machine's state, then the keyboard and mouse
@@ -9036,6 +9106,22 @@ registerProcessor('ep-output', EPOutput);
       tvcBw: machine && machine.type === 1 ? tvcBw : null,
       cpuHz: cpuClockHz()
     }),
+    // TVC: the mouse (mode 'card256': the TVC256k++ card's USB mouse,
+    // 'gc3' / 'gc4': an Amiga mouse on GameCard joystick 3 / 4) and the
+    // Amiga mouse's sensitivity (host pixels per quadrature step, 0.25-4)
+    tvcMouse: (mode, sens) => { setTvcMouse(mode, sens); return { mode: tvcMouseMode(), setting: tvcMouse, sens: amigaSens }; },
+    // the Amiga mouse (TVC, GameCard): moves it by dx, dy quadrature steps
+    // (+: right / down; queued, the program's port reads take them one by
+    // one), buttons bit 0 = the left button; plugs it in (ep.amigaMouse(null)
+    // unplugs it, the joystick works again)
+    amigaMouse: (dx, dy, buttons) => {
+      if (!machine || machine.type !== 1 || tvcSlotOf(SLOT_GAMECARD) < 0) throw new Error('the Amiga mouse needs a TVC with the GameCard');
+      if (dx === null) { amigaApiOn = false; applyAmigaMouse(document.pointerLockElement === canvas); return false; }
+      if (!tvcMouseMode().startsWith('gc')) setTvcMouse('gc3');
+      if (!amigaApiOn) { amigaApiOn = true; applyAmigaMouse(true); }
+      api.amigaMouse(Math.round(dx || 0), Math.round(dy || 0), buttons ? 1 : 0);
+      return true;
+    },
     // the Z80 clock in Hz (Enterprise; turbo machines: e.g. 6e6, 7.12e6,
     // 10e6; 0 = the standard 4 MHz); without an argument: the current one
     cpuClock: (hz) => {
@@ -9806,6 +9892,8 @@ ep.log('CTRL+ESC megnyomva');`)
       reset: ((f) => (...a) => { const r = f(...a); scheduleTvcDefDev(); return r; })(newState(c('ep_reset', 'number', ['number']))),
       run: c('ep_run', 'number', ['number']),
       setKey: c('ep_set_key', null, ['number', 'number']),
+      amigaMouse: c('ep_amiga_mouse', null, ['number', 'number', 'number']),
+      amigaMouseEnable: c('ep_amiga_mouse_enable', null, ['number', 'number']),
       setCpuFrequency: c('ep_set_cpu_frequency', null, ['number']),
       epSdext: c('ep_ep_sdext', 'number', ['number', 'string']),
       frameBuffer: c('ep_frame_buffer', 'number', []),
