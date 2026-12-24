@@ -159,6 +159,18 @@ A 🖱 gombbal a böngésző egere az Enterprise egere lesz (az ep128emu EnterMi
 PS/2-kompatibilis egér-emulációja: bal, jobb, középső és 4./5. gomb, görgő);
 kilépés: Esc. TVC-n ugyanez a gomb a TVC256k++ kártya egerét kezeli.
 
+**Amiga-egér a TVC-n (GameCard)**: ha a gépben GameCard van, a 🖱 gombbal a
+böngésző egere Amiga-egérként kerül a kártya 3. (vagy 4.) joystick-
+csatlakozójára (a programok kvadratúra-jelként olvassák az iránybiteken:
+`alap+2` / `alap+3`, aktív alacsony: 0. bit V, 1. H, 2. VQ, 3. HQ, 4. bal gomb).
+A mozgás sorba kerül, és a program minden portolvasása tengelyenként legfeljebb
+egy fázislépést lát (két lépés között legalább 1 ms), így a dekódolók nem
+látnak fordított irányt; amíg a program nem olvassa a portot (100 ms), a közben
+végzett mozgás elvész, ahogy a valódi gépen. A Gép menüben választható, melyik
+csatlakozóra kerüljön, illetve TVC256k++ mellett az USB-egér vagy az
+Amiga-egér legyen-e, és az érzékenység (0,5×–3×). Befogás alatt az arra a
+csatlakozóra irányított joystick nem hat.
+
 ### Demó felvétele
 
 A „● Demó” elmenti a gép állapotát, majd rögzíti a billentyűket és az egeret;

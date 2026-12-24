@@ -2,11 +2,14 @@
 #include "emu76489.h"
 #include "opl3.h"
 #include "saa1099.hpp"
+#include "webdebug.hpp"
 #include <cstring>
 #include <cstdio>
 
 TVCSoundCards *TVCSoundCards::current = nullptr;
 bool TVCSoundCards::s_gameCardRom = false;
+bool TVCSoundCards::s_amigaOn = false;
+int TVCSoundCards::s_amigaJoy = 0;
 
 extern const uint8_t tvc_gamecard_rom_data[65536];
 
@@ -24,6 +27,7 @@ TVCSoundCards::TVCSoundCards()
     m_saaSelected(0)
 {
   current = this;
+  amigaMouseReset();
   for (int c = 0; c < 2; c++) {
     for (int i = 0; i < 8; i++) m_snRegs[c][i] = (i & 1) ? 15 : 0;
     m_snLatch[c] = 0;
@@ -164,12 +168,12 @@ bool TVCSoundCards::handleRead(uint16_t addr, uint8_t &val)
 
   int gc = gameCardPort();
   if (gc >= 0) {
-    if (addr == gc + 2) {
-      val = m_joy3State;
-      return true;
-    }
-    if (addr == gc + 3) {
-      val = m_joy4State;
+    if (addr == gc + 2 || addr == gc + 3) {
+      int joy = addr - gc - 2;
+      if (s_amigaOn && s_amigaJoy == joy)
+        val = amigaMouseRead();         // the mouse is in this connector
+      else
+        val = joy ? m_joy4State : m_joy3State;
       return true;
     }
   }
@@ -181,6 +185,67 @@ bool TVCSoundCards::handleRead(uint16_t addr, uint8_t &val)
   }
 
   return false;
+}
+
+// --- the Amiga mouse on a GameCard joystick connector -----------------------
+// tunables, in T-states of the TVC's 3.125 MHz clock
+static const uint64_t kAmMinStep = 3125;     // 1 ms between two steps of an axis
+static const int kAmMaxPend = 64;            // queued movement per axis: +-64 steps
+static const uint64_t kAmIdleClear = 312500; // 100 ms without a read: the queue is dropped
+
+void TVCSoundCards::setAmigaMouse(bool on, int joy)
+{
+  s_amigaOn = on;
+  s_amigaJoy = joy ? 1 : 0;
+  if (current) current->amigaMouseReset();
+}
+
+void TVCSoundCards::amigaMouseReset()
+{
+  m_amPhase[0] = m_amPhase[1] = 0;
+  m_amPend[0] = m_amPend[1] = 0;
+  m_amBtn = false;
+  m_amLastStep[0] = m_amLastStep[1] = 0;
+  m_amLastRead = 0;
+  m_amLastMove = 0;
+}
+
+void TVCSoundCards::amigaMouseMove(int dx, int dy, int buttons)
+{
+  // nobody read the port for a while (e.g. loading, a program not using
+  // the mouse): the movement made meanwhile is lost, as on the machine
+  uint64_t now = WebDebug::getCycles();
+  if (now - m_amLastRead > kAmIdleClear)
+    m_amPend[0] = m_amPend[1] = 0;
+  auto clamp = [](int v) { return v > kAmMaxPend ? kAmMaxPend : (v < -kAmMaxPend ? -kAmMaxPend : v); };
+  m_amPend[0] = clamp(m_amPend[0] + dx);
+  m_amPend[1] = clamp(m_amPend[1] + dy);
+  m_amBtn = (buttons & 1) != 0;
+  if (dx || dy) m_amLastMove = now;
+}
+
+uint8_t TVCSoundCards::amigaMouseRead()
+{
+  uint64_t now = WebDebug::getCycles();
+  // the first read after a pause: movement queued long ago (while nobody
+  // read the port) is dropped, fresh movement is kept
+  if (now - m_amLastRead > kAmIdleClear && now - m_amLastMove > kAmIdleClear)
+    m_amPend[0] = m_amPend[1] = 0;
+  m_amLastRead = now;
+  for (int a = 0; a < 2; a++) {
+    if (m_amPend[a] != 0 && now - m_amLastStep[a] >= kAmMinStep) {
+      int d = m_amPend[a] > 0 ? 1 : -1;
+      m_amPhase[a] = (m_amPhase[a] + d) & 3;   // one step per axis and read
+      m_amPend[a] -= d;
+      m_amLastStep[a] = now;
+    }
+  }
+  // (H, HQ) / (V, VQ) for the phases 0-3; +1 = right / down
+  static const uint8_t gray[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+  uint8_t h = gray[m_amPhase[0]][0], hq = gray[m_amPhase[0]][1];
+  uint8_t v = gray[m_amPhase[1]][0], vq = gray[m_amPhase[1]][1];
+  uint8_t active = uint8_t(v | (h << 1) | (vq << 2) | (hq << 3) | ((m_amBtn ? 1 : 0) << 4));
+  return uint8_t(~active);              // active low, bits 5-7 read as 1
 }
 
 // Extension ROM of a card with ID 3 (port 0x5A), as read by the IOS at

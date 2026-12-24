@@ -3,6 +3,15 @@
 // rows are whole HTML blocks (data-i18n-html="name" in index.html).
 // A text missing here stays Hungarian.
 window.EP_I18N_STRINGS = [
+  ["TVC egér", "TVC mouse", "TVC-Maus", "Миша TVC"],
+  ["USB-egér (256k++)", "USB mouse (256k++)", "USB-Maus (256k++)", "USB-миша (256k++)"],
+  ["Amiga-egér (GameCard 3)", "Amiga mouse (GameCard 3)", "Amiga-Maus (GameCard 3)", "Миша Amiga (GameCard 3)"],
+  ["Amiga-egér (GameCard 4)", "Amiga mouse (GameCard 4)", "Amiga-Maus (GameCard 4)", "Миша Amiga (GameCard 4)"],
+  ["Amiga-egér érzékenysége", "Amiga mouse sensitivity", "Empfindlichkeit der Amiga-Maus", "Чутливість миші Amiga"],
+  ["Az Amiga-egér érzékenysége: hány kvadratúra-lépés egy képernyőpixelnyi egérmozgás", "The Amiga mouse's sensitivity: quadrature steps per pixel of mouse movement", "Empfindlichkeit der Amiga-Maus: Quadraturschritte pro Pixel Mausbewegung", "Чутливість миші Amiga: кроків квадратури на піксель руху миші"],
+  ["Az egér a TVC-n: a TVC256k++ kártya USB-egere, vagy Amiga-egér a GameCard egyik joystick-csatlakozóján (a programok kvadratúra-jelként olvassák a joystick iránybitjein: alap+2 = 3., alap+3 = 4. joystick). Az egér befogása (🖱) alatt van a csatlakozóban; addig az arra irányított joystick nem hat.", "The mouse on the TVC: the TVC256k++ card's USB mouse, or an Amiga mouse on a GameCard joystick connector (the programs read it as quadrature signals on the joystick's direction bits: base+2 = joystick 3, base+3 = joystick 4). It is in the connector while the mouse is captured (🖱); meanwhile the joystick directed there has no effect.", "Die Maus am TVC: die USB-Maus der TVC256k++-Karte oder eine Amiga-Maus an einem Joystickanschluss der GameCard (die Programme lesen sie als Quadratursignale auf den Richtungsbits: Basis+2 = Joystick 3, Basis+3 = Joystick 4). Sie steckt im Anschluss, solange die Maus gefangen ist (🖱); der dorthin gelenkte Joystick wirkt dann nicht.", "Миша на TVC: USB-миша картки TVC256k++ або миша Amiga на роз’ємі джойстика GameCard (програми читають її як квадратурні сигнали на бітах напрямків: база+2 = джойстик 3, база+3 = джойстик 4). Вона в роз’ємі, поки миша захоплена (🖱); тим часом джойстик, спрямований туди, не діє."],
+  ["Amiga-egér a GameCard {0}. joystick-csatlakozóján – kilépés: Esc", "Amiga mouse on GameCard joystick connector {0} – exit: Esc", "Amiga-Maus am Joystickanschluss {0} der GameCard – Ende: Esc", "Миша Amiga на роз’ємі джойстика {0} GameCard – вихід: Esc"],
+  ["Amiga-egér a GameCard {0}. joystick-csatlakozóján (kilépés: Esc)", "Amiga mouse on GameCard joystick connector {0} (exit: Esc)", "Amiga-Maus am Joystickanschluss {0} der GameCard (Ende: Esc)", "Миша Amiga на роз’ємі джойстика {0} GameCard (вихід: Esc)"],
   ["Z80 órajel: ","Z80 clock: ","Z80-Takt: ","Тактова частота Z80: "],
   ["Z80 órajel (EP)","Z80 clock (EP)","Z80-Takt (EP)","Тактова частота Z80 (EP)"],
   ["4 MHz (alap)","4 MHz (standard)","4 MHz (Standard)","4 МГц (стандарт)"],
