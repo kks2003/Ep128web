@@ -12,12 +12,12 @@
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   } catch (e) { }
 </script>
-<link rel="stylesheet" href="style.css?v=202612230815-2583dda">
+<link rel="stylesheet" href="style.css?v=202612241221-2fa402c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#1b1f45">
-<meta name="build" content="202612230815-2583dda">
+<meta name="build" content="202612241221-2fa402c">
 </head>
 <body>
 <header id="bar">
@@ -51,6 +51,12 @@
     </select>
       </label>
       <button data-act="btn-turbo">Turbó <kbd>F12</kbd></button>
+      <label class="sel item" data-ep title="A Z80 órajele (turbós Enterprise): a DAVE (hang, időzítők) és a NICK (kép) órajele nem változik, csak a processzor gyorsul; 5 MHz fölött az ep128emu 2 várakozó ciklust számol a memória-hozzáférésekhez, mint a turbókártyák. A változás azonnali, a beállítást az oldal megjegyzi.">Z80 órajel (EP)
+        <select id="cpu-clock" aria-label="Z80 órajel (EP)">
+      <option value="0">4 MHz (alap)</option><option value="6000000">6 MHz</option><option value="7120000">7,12 MHz</option>
+      <option value="8000000">8 MHz</option><option value="10000000">10 MHz</option><option value="12000000">12 MHz</option>
+      <option value="16000000">16 MHz</option><option value="20000000">20 MHz</option>
+    </select></label>
       <hr>
       <label class="item check" data-tvc title="A betöltött programok akkor is elindulnak, ha a fejlécükben nincs AutoRun jelzés"><input type="checkbox" id="tvc-autorun"> Automatikus indítás (TVC)</label>
       <label class="item check" title="Bekapcsolva a betöltött fájlhoz illő gépre vált (pl. .com, .tap: Enterprise; .cas, .wav: TVC; Enterprise lemez: EXDOS-os gép; a katalógus programjai a címük szerinti TVC-re, kártyákkal). Kikapcsolva a gép marad, ami van. A mentések mindig a saját gépükre váltanak."><input type="checkbox" id="auto-machine"> Automatikus gépváltás</label>
@@ -113,7 +119,7 @@
       <a class="item" href="https://github.com/kks2003/Ep128web" target="_blank" rel="noopener">Ep128web a GitHubon</a>
       <a class="item" href="https://github.com/istvan-v/ep128emu" target="_blank" rel="noopener">ep128emu (Varga István)</a>
       <hr>
-      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.23 09:15 · 2583dda</small></div>
+      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2026.12.24 13:21 · 2fa402c</small></div>
     </div></div>
   </nav>
   <div id="quick">
@@ -702,12 +708,12 @@
     <p class="small" id="help-stats" hidden></p>
   </dialog>
 
-<script src="i18n-strings.js?v=202612230815-2583dda"></script>
-<script src="i18n.js?v=202612230815-2583dda"></script>
-<script src="ep128emu.js?v=202612230815-2583dda"></script>
-<script src="screenfx.js?v=202612230815-2583dda"></script>
-<script src="ep-configs.js?v=202612230815-2583dda"></script>
-<script src="ep128.js?v=202612230815-2583dda"></script>
-<script src="ui.js?v=202612230815-2583dda"></script>
+<script src="i18n-strings.js?v=202612241221-2fa402c"></script>
+<script src="i18n.js?v=202612241221-2fa402c"></script>
+<script src="ep128emu.js?v=202612241221-2fa402c"></script>
+<script src="screenfx.js?v=202612241221-2fa402c"></script>
+<script src="ep-configs.js?v=202612241221-2fa402c"></script>
+<script src="ep128.js?v=202612241221-2fa402c"></script>
+<script src="ui.js?v=202612241221-2fa402c"></script>
 </body>
 </html>

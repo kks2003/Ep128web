@@ -96,6 +96,7 @@
     // menu items for the TVC only (the catalog is shown on the TVC only)
     const tvc = !$('catalog').hidden;
     for (const it of document.querySelectorAll('.drop [data-tvc]')) setHidden(it, !tvc);
+    for (const it of document.querySelectorAll('.drop [data-ep]')) setHidden(it, tvc);
     for (const it of document.querySelectorAll('.drop [data-needs]')) setHidden(it, $(it.dataset.needs).hidden);
   }
   new MutationObserver(updateTabs).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
