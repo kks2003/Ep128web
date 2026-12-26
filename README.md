@@ -450,6 +450,8 @@ A fejléc **🐞 Debugger** gombja nyitja meg a képernyő alatti panelt.
 
 A katalógus a tvc.homeserver.hu programoldalairól készül (`scripts/build_catalog.mjs`), és a repóban tárolódik (`web/catalog/programs.json`, `web/shell/catalog.json`).
 
+Az oldalakat a TVC-tár `weboldal/TVC-weboldal.pyw` programja készíti: egy kártyán egy program minden változata szerepel, a katalógusban minden változat külön tétel (pl. „Rohamm (Kazettás)”). A gépre és bővítésre utaló szavakat a frissítő a változat „Indítás az emulátorban” hivatkozásából teszi a címbe. A korábbi, változatonként külön kártyás oldalakat is olvassa.
+
 Frissítés gombbal: GitHub → **Actions** → **Update TVC catalog** → **Run workflow**. Ha a lista változott, a munkafolyamat a main ágra commitolja, és elindítja az éles oldal fordítását.
 
 A típusszűrő „Gép, bővítés” csoportja a programnevekben lévő szavak alapján válogat. Ezek a programok a megfelelő beállítással indulnak:

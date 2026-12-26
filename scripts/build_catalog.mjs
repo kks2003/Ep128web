@@ -19,15 +19,12 @@ const localHtmlDirs = [
 ];
 const pageNames = Array.from('0123456789abcdefghijklmnopqrstuvwxyz');
 
+function stripTags(value) {
+  return String(value || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function stripHtml(value) {
-  return String(value || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return unescapeHtml(stripTags(value)).replace(/\s+/g, ' ').trim();
 }
 
 function normalizeUrl(value, pageUrl) {
@@ -64,6 +61,52 @@ function fileTypeFromName(name) {
   return 'ismeretlen';
 }
 
+const ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+function unescapeHtml(value) {
+  return String(value).replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (all, hex, dec, name) =>
+    name ? ENTITIES[name.toLowerCase()] ?? all : String.fromCodePoint(hex ? parseInt(hex, 16) : +dec));
+}
+
+// The words the emulator picks the machine and the cards by (CATALOG_TAGS in
+// web/shell/ep128.js), from the settings of the version's emulator link
+// (#m=machine&s=slots&fx=2dfx), or without a link from its requirements
+function versionTags(link, needs) {
+  const words = [];
+  const q = new URLSearchParams(link.split('#')[1] || '');
+  const machine = q.get('m') || '';
+  const slots = (q.get('s') || '').split(',');
+  if (/vtdos/.test(machine)) words.push('DOS');
+  if (slots.includes('6') || /\bUPM\b/i.test(needs)) words.push('UPM');
+  if (slots.includes('5') || /256k\+\+/i.test(needs)) words.push('256k++');
+  if (q.get('fx') === '1' || /\b2dfx\b/i.test(needs)) words.push('2dfx');
+  // (the VT-DOS machine is a 64k+ already)
+  if (!words.includes('DOS') && (machine === 'tvc64p-22' || /64k\+(?!\+)/i.test(needs))) words.push('64k+');
+  return words;
+}
+
+// The versions of a program on the pages made by TVC-weboldal (from the
+// TVC-tár data): one card per program, an .actions block per version.
+// null: the card is in the older format, with one download in it
+function cardVersions(chunk, title) {
+  const blocks = chunk.split(/<div class="actions">/i).slice(1);
+  if (!blocks.some((b) => /class="version"|#m=[^"]*&amp;url=/i.test(b))) return null;
+  const versions = [];
+  for (const block of blocks) {
+    const href = (block.match(/href="([^"]+)" class="download-btn"/i) || [])[1];
+    if (!href) continue;
+    const name = unescapeHtml(stripTags((block.match(/<span class="version"><b>([\s\S]*?)<\/b>/i) || [])[1]));
+    const needs = unescapeHtml((block.match(/<small>Kell hozzá:([^<]*)<\/small>/i) || [])[1] || '');
+    const link = unescapeHtml((block.match(/href="([^"]+)" class="download-btn emu-btn"/i) || [])[1] || '');
+    let full = name && name !== 'Alapváltozat' ? `${title} (${name})` : title;
+    for (const word of versionTags(link, needs)) {
+      const known = new RegExp(`(^|[^a-z0-9])${word.replace(/\+/g, '\\+')}([^a-z0-9+]|$)`, 'i');
+      if (!known.test(full)) full += ` (${word})`;
+    }
+    versions.push({ title: full, fileName: decodeURIComponent(unescapeHtml(href).split('/').pop()) });
+  }
+  return versions;
+}
+
 function collectPageEntries(html, pageUrl) {
   const entries = [];
   const seen = new Set();
@@ -90,25 +133,28 @@ function collectPageEntries(html, pageUrl) {
       const dlMatch = chunk.match(/href=["']([^"']+)["'][^>]*class=["']download-btn["']|class=["']download-btn["'][^>]*href=["']([^"']+)["']/i);
       const rawDl = dlMatch ? (dlMatch[1] || dlMatch[2]) : '';
       if (!rawDl) continue;
-      const fileName = rawDl.split('/').pop() || (title + '.zip');
-      const downloadUrl = 'https://tvc.homeserver.hu/dl.php?file=' + encodeURIComponent(fileName);
+      const versions = cardVersions(chunk, title) ||
+                       [{ title, fileName: rawDl.split('/').pop() || (title + '.zip') }];
 
       const descMatch = chunk.match(/<div class=["']description["']>\s*([\s\S]*?)\s*<\/div>/i);
       const description = descMatch ? stripHtml(descMatch[1]) : `TVC ${category}`;
 
-      const key = `${downloadUrl}|${title}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      for (const version of versions) {
+        const downloadUrl = 'https://tvc.homeserver.hu/dl.php?file=' + encodeURIComponent(version.fileName);
+        const key = `${downloadUrl}|${version.title}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
 
-      entries.push({
-        title,
-        description,
-        image_url: imageUrl,
-        download_url: downloadUrl,
-        file_name: fileName,
-        type: category,
-        date
-      });
+        entries.push({
+          title: version.title,
+          description,
+          image_url: imageUrl,
+          download_url: downloadUrl,
+          file_name: version.fileName,
+          type: category,
+          date
+        });
+      }
     }
     return entries;
   }
