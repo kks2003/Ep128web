@@ -1,7 +1,7 @@
 # TVC programkatalógus frissítése a tvc.homeserver.hu programoldalairól.
 # Indítás: GitHub → Actions → „Update TVC catalog” → Run workflow.
-# Ha a lista változott, a main ágra commitolja, és elindítja az éles oldal
-# fordítását (a GITHUB_TOKEN-nel feltöltött commit magától nem indítaná).
+# Ha a lista változott, a main ágra commitolja, és az éles oldalon (gh-pages ág)
+# csak a két listafájlt cseréli ki: az emulátort nem fordítja újra.
 name: Update TVC catalog
 
 on:
@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: update-catalog
@@ -35,11 +34,9 @@ jobs:
           FORCE: ${{ inputs.force && '1' || '0' }}
         run: node scripts/build_catalog.mjs
       - name: Commit if changed
-        id: commit
         run: |
           if git diff --quiet -- web/catalog/programs.json web/shell/catalog.json; then
             echo "A katalógus nem változott." >> "$GITHUB_STEP_SUMMARY"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           n=$(node -e "console.log(require('./web/catalog/programs.json').length)")
@@ -49,9 +46,5 @@ jobs:
           git commit -m "Update the TVC program catalog ($n programs)"
           git push origin HEAD:main
           echo "Katalógus frissítve: $n program." >> "$GITHUB_STEP_SUMMARY"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-      - name: Deploy the site
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main
+      - name: Update the list on the live site
+        run: bash scripts/deploy_catalog.sh

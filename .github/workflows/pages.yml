@@ -6,6 +6,13 @@ name: Build and deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # these are not part of the site
+    paths-ignore:
+      - '**.md'
+      - scripts/build_catalog.mjs
+      - scripts/deploy_catalog.sh
+      - .github/workflows/catalog.yml
+      - .github/workflows/preview.yml
   workflow_dispatch:
 
 permissions:

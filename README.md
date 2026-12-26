@@ -452,7 +452,7 @@ A katalógus a tvc.homeserver.hu programoldalairól készül (`scripts/build_cat
 
 Az oldalakat a TVC-tár `weboldal/TVC-weboldal.pyw` programja készíti: egy kártyán egy program minden változata szerepel, a katalógusban minden változat külön tétel (pl. „Rohamm (Kazettás)”). A gépre és bővítésre utaló szavakat a frissítő a változat „Indítás az emulátorban” hivatkozásából teszi a címbe. A korábbi, változatonként külön kártyás oldalakat is olvassa.
 
-Frissítés gombbal: GitHub → **Actions** → **Update TVC catalog** → **Run workflow**. Ha a lista változott, a munkafolyamat a main ágra commitolja, és elindítja az éles oldal fordítását.
+Frissítés gombbal: GitHub → **Actions** → **Update TVC catalog** → **Run workflow**. Ha a lista változott, a munkafolyamat a main ágra commitolja, és az éles oldalon kicseréli a listát (`scripts/deploy_catalog.sh`). Az emulátort ehhez nem fordítja újra.
 
 A típusszűrő „Gép, bővítés” csoportja a programnevekben lévő szavak alapján válogat. Ezek a programok a megfelelő beállítással indulnak:
 
