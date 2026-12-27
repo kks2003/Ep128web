@@ -569,7 +569,13 @@ a beállítást a böngésző megjegyzi.
 
 A ROM-ok szerzői jogi okokból nincsenek a repóban. Ha a saját szervereden
 `roms/ep128emu_roms-2.0.11.bin` néven elérhető a csomag, az oldal automatikusan
-betölti.
+betölti. A GitHubon fordított oldal (éles és PR-előnézet) ezt magától megteszi:
+a fordítás letölti a csomagot (`scripts/fetch_roms.sh`, SHA-256-tal ellenőrizve)
+és az oldal mellé teszi, így az oldal a saját címéről tölti be. Ha ez nem
+sikerül, a tvc.homeserver.hu-ról próbálja; ha onnan sem, a „Hiányzó ROM-ok”
+ablak megírja, miért nem (pl. a Facebook beépített böngészője nem fogadja el a
+szerver tanúsítványát), és a csomag kézi megadása után a link programja is
+elindul.
 
 ### NanoSD kártya
 

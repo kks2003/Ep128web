@@ -35,6 +35,8 @@ jobs:
           version: 6.0.11
       - name: Build
         run: ./build.sh
+      - name: ROM package next to the page (not in the repository)
+        run: sh scripts/fetch_roms.sh dist
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: dist

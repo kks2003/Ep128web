@@ -3,6 +3,10 @@
 // rows are whole HTML blocks (data-i18n-html="name" in index.html).
 // A text missing here stays Hungarian.
 window.EP_I18N_STRINGS = [
+  ["Az automatikus letöltés nem sikerült", "The automatic download failed", "Der automatische Download ist fehlgeschlagen", "Автоматичне завантаження не вдалося"],
+  ["nem érhető el", "not reachable", "nicht erreichbar", "недоступний"],
+  ["nem ROM-csomag", "not a ROM package", "kein ROM-Paket", "не пакет ПЗП"],
+  ["Lehet, hogy nincs internetkapcsolat, vagy a böngésző nem engedi (egyes beépített böngészők, pl. a Facebook alkalmazásé, nem fogadják el a letöltő szerver tanúsítványát). Próbáld meg egy teljes böngészőben (Chrome, Firefox, Safari) megnyitni az oldalt, vagy töltsd le a csomagot az alábbi linkek egyikéről, és add meg itt.", "There may be no internet connection, or the browser does not allow it (some built-in browsers, e.g. the Facebook app's, do not accept the download server's certificate). Try opening the page in a full browser (Chrome, Firefox, Safari), or download the package from one of the links below and give it here.", "Vielleicht gibt es keine Internetverbindung, oder der Browser erlaubt es nicht (manche eingebauten Browser, z. B. der der Facebook-App, akzeptieren das Zertifikat des Download-Servers nicht). Öffne die Seite in einem vollwertigen Browser (Chrome, Firefox, Safari), oder lade das Paket über einen der Links unten herunter und gib es hier an.", "Можливо, немає з’єднання з інтернетом або браузер цього не дозволяє (деякі вбудовані браузери, напр. у застосунку Facebook, не приймають сертифікат сервера завантаження). Відкрий сторінку в повноцінному браузері (Chrome, Firefox, Safari) або завантаж пакет за одним із посилань нижче й вкажи його тут."],
   ["TVC egér", "TVC mouse", "TVC-Maus", "Миша TVC"],
   ["USB-egér (256k++)", "USB mouse (256k++)", "USB-Maus (256k++)", "USB-миша (256k++)"],
   ["Amiga-egér (GameCard 3)", "Amiga mouse (GameCard 3)", "Amiga-Maus (GameCard 3)", "Миша Amiga (GameCard 3)"],
