@@ -1402,6 +1402,15 @@
     return n;
   }
 
+  // the "Missing ROMs" window: why the automatic download did not work
+  function showRomDownloadFail(fails) {
+    const el = $('rom-dl-fail');
+    if (!el) return;
+    el.textContent = T('Az automatikus letöltés nem sikerült') + ' (' + fails.join('; ') + '). ' +
+      T('Lehet, hogy nincs internetkapcsolat, vagy a böngésző nem engedi (egyes beépített böngészők, pl. a Facebook alkalmazásé, nem fogadják el a letöltő szerver tanúsítványát). Próbáld meg egy teljes böngészőben (Chrome, Firefox, Safari) megnyitni az oldalt, vagy töltsd le a csomagot az alábbi linkek egyikéről, és add meg itt.');
+    el.hidden = false;
+  }
+
   function machineROMs(m) {
     let roms = m.roms;
     if (m.type === 1) {
@@ -2339,6 +2348,11 @@ registerProcessor('ep-output', EPOutput);
     }
     if (machine && (!ready || missingROMs(machine).length === 0))
       applyMachine(machine);
+    if (ready && pendingShare) {
+      const q = pendingShare;
+      pendingShare = null;
+      runShare(q);
+    }
   }
 
   function loadSnapshotFile(f) {
@@ -10063,21 +10077,36 @@ ep.log('CTRL+ESC megnyomva');`)
     }
     renderQuickSaves();
     if (!fileExists('/roms/exos21.rom')) {
+      // the ROM package: from the page's own site first (the GitHub build
+      // puts it there, scripts/fetch_roms.sh), then from tvc.homeserver.hu
       const romUrls = [
-        'https://tvc.homeserver.hu/dl.php?file=ep128emu_roms-2.0.11.bin',
-        'roms/ep128emu_roms-2.0.11.bin'
+        'roms/ep128emu_roms-2.0.11.bin',
+        'https://tvc.homeserver.hu/dl.php?file=ep128emu_roms-2.0.11.bin'
       ];
+      const fails = [];
+      let got = false;
       for (const url of romUrls) {
+        const host = /^https?:/.test(url) ? new URL(url).host : location.host;
         try {
           const r = await fetch(url);
           if (r.ok) {
             const buf = new Uint8Array(await r.arrayBuffer());
-            installROMPackage(buf);
-            db.put('pkg', buf);
-            break;
+            if (installROMPackage(buf) > 0) {
+              db.put('pkg', buf);
+              got = true;
+              break;
+            }
+            fails.push(host + ': ' + T('nem ROM-csomag'));
+          } else {
+            fails.push(host + ': HTTP ' + r.status);
           }
-        } catch (e) { }
+        } catch (e) {
+          // the browser tells no more: no connection, the server's
+          // certificate (e.g. an incomplete chain) or CORS
+          fails.push(host + ': ' + T('nem érhető el'));
+        }
       }
+      if (!got) showRomDownloadFail(fails);
     }
 
     restoreDiskActive();
@@ -10099,8 +10128,12 @@ ep.log('CTRL+ESC megnyomva');`)
     requestAnimationFrame(frame);
     setupPwa();
     resumeAfterReload();
-    if (share) runShare(share);
+    // the link's program: now, or once the ROMs are given (the "Missing
+    // ROMs" window)
+    if (share && ready) runShare(share);
+    else if (share) pendingShare = share;
   }
+  let pendingShare = null;
 
   // --- settings export / import ---
   // localStorage ep128web.* and optionally the stored disks, quick saves,

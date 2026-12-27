@@ -36,6 +36,9 @@ jobs:
         env:
           BUILD_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: ./build.sh
+      - name: ROM package next to the page (not in the repository)
+        if: github.event.action != 'closed'
+        run: sh scripts/fetch_roms.sh dist
       - name: Mark as test version
         if: github.event.action != 'closed'
         env:
