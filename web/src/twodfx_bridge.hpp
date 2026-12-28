@@ -10,6 +10,8 @@
 #define EP128WEB_TWODFX_BRIDGE_HPP
 
 #include <stdint.h>
+#include <stddef.h>
+#include <vector>
 
 namespace TwoDfx {
 
@@ -45,6 +47,22 @@ namespace TwoDfx {
   void clearOverlay();
   // debugger: the device (twodfx_emu *), or 0 when the card is not used
   void *device();
+
+  // the card's SID on the TVC (ports FCh: register select, FDh: data;
+  // ep128emu's reSID), only while the card is on
+  bool sidAvailable();
+  // written since the last reset: its sound is mixed in
+  bool sidActive();
+  void sidWrite(uint8_t port, uint8_t value);
+  uint8_t sidRead(uint8_t port);
+  // adds the SID's output to a sample of the TVC's sound (390625 Hz)
+  void sidRender(int32_t& outLeft, int32_t& outRight);
+  // 0: MOS 6581, 1: MOS 8580
+  void setSidModel(int model);
+  int getSidModel();
+  // quick saves: the model and the registers written (empty: unused)
+  void sidSaveState(std::vector<uint8_t>& out);
+  bool sidLoadState(const uint8_t *p, size_t n);
 
 }
 

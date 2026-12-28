@@ -96,6 +96,15 @@ SOURCES="
   web/src/twodfx/demos/firmware_page.c
   $(ls web/src/twodfx/demos/egg_*.c)
   web/src/twodfx_bridge.cpp
+  $E/resid/dac.cpp
+  $E/resid/envelope.cpp
+  $E/resid/extfilt.cpp
+  $E/resid/filter.cpp
+  $E/resid/pot.cpp
+  $E/resid/sid.cpp
+  $E/resid/version.cpp
+  $E/resid/voice.cpp
+  $E/resid/wave.cpp
   web/src/webdebug.cpp
   web/src/webscript.cpp
   $E/src/script.cpp

@@ -153,6 +153,9 @@
   // the UPM disk card, which is the VT-DOS card's hardware (hw) with the
   // ROM of the UPM compatible floppy interface
   const SLOT_EMPTY = 0, SLOT_VTDOS = 1, SLOT_FILEIO = 2, SLOT_CARD256 = 5, SLOT_UPM = 6, SLOT_NANOSD = 7;
+  // the 2dfx card: in a port of the TVC (its own F8h/F9h, FCh/FDh ports
+  // and the external colour inputs; nothing in the port's I/O range)
+  const SLOT_2DFX = 8;
   const TVC_CARDS = [
     { id: SLOT_EMPTY, name: T('— üres —') },
     { id: SLOT_VTDOS, name: T('VT-DOS (lemez)'), rom: 'tvc_dos12d.rom', seg: 0x03 },
@@ -161,7 +164,8 @@
     { id: 3, name: 'GameCard (SN76489 + Joy 3-4)' },
     { id: 4, name: 'Multichip Soundcard (SN, SAA, OPL2)' },
     { id: SLOT_CARD256, name: 'TVC256k++' },
-    { id: SLOT_NANOSD, name: T('NanoSD (SD kártya)') }
+    { id: SLOT_NANOSD, name: T('NanoSD (SD kártya)') },
+    { id: SLOT_2DFX, name: T('2dfx (grafika + SID)'), hw: SLOT_EMPTY }
   ];
   // the card initialized last (highest slot) of VT-DOS, FILE: and TVC256k++
   // becomes the default storage device, so VT-DOS comes after FILE:
@@ -478,6 +482,9 @@
     if (!v.every((c) => TVC_CARDS.some((x) => x.id === c))) return false;
     // a card can only be in one slot, and only one floppy interface works
     if (v.includes(SLOT_VTDOS) && v.includes(SLOT_UPM)) return false;
+    // the 2dfx and the TVC256k++ must never be in the machine together: on a
+    // real TVC the two cards can destroy the machine
+    if (v.includes(SLOT_2DFX) && v.includes(SLOT_CARD256)) return false;
     return v.every((c, i) => c === SLOT_EMPTY || v.indexOf(c) === i);
   }
 
@@ -659,19 +666,70 @@
   }
 
   // --- 2dfx graphics card (Enterprise and TVC, ports F8h/F9h) ---
-  // On the TVC it does not work together with the TVC256k++ card.
+  // Enterprise: the checkbox under the cartridge (fxOn); TVC: a card in one
+  // of the expansion ports (SLOT_2DFX), with a SID on ports FCh/FDh
   let fxOn = false;
   try { fxOn = localStorage.getItem('ep128web.2dfx') === '1'; } catch (e) { }
+  // the 2dfx used to be one switch for both machines: a TVC user's card goes
+  // into a free port once
+  try {
+    if (fxOn && !localStorage.getItem('ep128web.2dfxSlot')) {
+      if (!tvcSlots.includes(SLOT_2DFX) && !tvcSlots.includes(SLOT_CARD256) &&
+          tvcSlots.includes(SLOT_EMPTY)) {
+        tvcSlots = tvcSlots.slice();
+        tvcSlots[tvcSlots.indexOf(SLOT_EMPTY)] = SLOT_2DFX;
+        localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots));
+      }
+    }
+    localStorage.setItem('ep128web.2dfxSlot', '1');
+  } catch (e) { }
 
-  function fxBlocked() {
-    return !!(machine && machine.type === 1 && tvcSlotOf(SLOT_CARD256) >= 0);
+  // the card is in the running machine
+  function fxActive() {
+    if (machine && machine.type === 1) return tvcSlotOf(SLOT_2DFX) >= 0;
+    return fxOn;
+  }
+  // a TVC card into a free port (else port 3) if it is not in one; the 2dfx
+  // and the TVC256k++ take each other's place (never together: on a real
+  // TVC the two cards can destroy the machine); returns true if the ports
+  // changed (the machine must be restarted)
+  function putTvcCard(card) {
+    if (tvcSlotOf(card) >= 0) return false;
+    const other = card === SLOT_2DFX ? SLOT_CARD256 : (card === SLOT_CARD256 ? SLOT_2DFX : -1);
+    let slot = other >= 0 ? tvcSlotOf(other) : -1;
+    if (slot < 0) slot = tvcSlots.indexOf(SLOT_EMPTY);
+    if (slot < 0) slot = 3;
+    tvcSlots = tvcSlots.slice();
+    tvcSlots[slot] = card;
+    try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
+    refreshTvcSlotsUI();
+    return true;
+  }
+  // the 2dfx wanted on a machine (a link, a saved state, ep.machine): on the
+  // TVC it goes into a port (it is not taken out: the ports tell that);
+  // returns true if the TVC ports changed
+  function setFxFor(m, on) {
+    // (not in place of a TVC256k++: the two cannot be in the machine together)
+    if (m && m.type === 1) return on && tvcSlotOf(SLOT_CARD256) < 0 ? putTvcCard(SLOT_2DFX) : false;
+    fxOn = !!on;
+    try { localStorage.setItem('ep128web.2dfx', fxOn ? '1' : '0'); } catch (e) { }
+    return false;
+  }
+  // the SID of the 2dfx card on the TVC: 0 = MOS 6581, 1 = MOS 8580
+  let fxSidModel = 0;
+  try { fxSidModel = localStorage.getItem('ep128web.2dfxSid') === '8580' ? 1 : 0; } catch (e) { }
+  function setFxSidModel(v) {
+    fxSidModel = (v === 1 || v === '1' || String(v) === '8580') ? 1 : 0;
+    try { localStorage.setItem('ep128web.2dfxSid', fxSidModel ? '8580' : '6581'); } catch (e) { }
+    if ($('fx-sid')) $('fx-sid').value = String(fxSidModel);
+    if (api && api.set2dfxSid) api.set2dfxSid(fxSidModel);
+    return fxSidModel ? 8580 : 6581;
   }
   function apply2dfx() {
-    if (api && api.set2dfx) api.set2dfx(fxOn && !fxBlocked() ? 1 : 0);
+    if (api && api.set2dfx) api.set2dfx(fxActive() ? 1 : 0);
+    if (api && api.set2dfxSid) api.set2dfxSid(fxSidModel);
     const cb = $('fx-on');
     if (cb) cb.checked = fxOn;
-    const note = $('fx-note');
-    if (note) note.textContent = fxOn && fxBlocked() ? T('a TVC256k++ mellett nem működik') : '';
   }
   function setup2dfx() {
     const cb = $('fx-on');
@@ -679,33 +737,26 @@
     cb.onchange = () => {
       fxOn = cb.checked;
       try { localStorage.setItem('ep128web.2dfx', fxOn ? '1' : '0'); } catch (e) { }
-      if (fxOn && fxBlocked()) {
-        // the two cards do not work together: the TVC256k++ is taken out
-        const slot = tvcSlotOf(SLOT_CARD256);
-        tvcSlots = tvcSlots.slice();
-        tvcSlots[slot] = SLOT_EMPTY;
-        try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
-        refreshTvcSlotsUI();
-        autoTask = null;
-        releaseAllKeys();
-        applyMachine(machine);          // without the card, cold reset
-        setMessage(F('2dfx bekapcsolva; a TVC256k++ kártya kikerült a(z) {0}. portból (a kettő együtt nem működik)', slot));
-      } else {
-        apply2dfx();
-        setMessage(fxOn ? T('2dfx kártya bekapcsolva (F8h/F9h)') : T('2dfx kártya kikapcsolva'));
-      }
+      apply2dfx();
+      setMessage(fxOn ? T('2dfx kártya bekapcsolva (F8h/F9h)') : T('2dfx kártya kikapcsolva'));
       canvas.focus({ preventScroll: true });
     };
+    const sid = $('fx-sid');
+    if (sid) {
+      sid.value = String(fxSidModel);
+      sid.onchange = () => { setFxSidModel(sid.value); canvas.focus({ preventScroll: true }); };
+    }
     apply2dfx();
   }
 
   function applyTvcSlots() {
     if (api && api.setTvcSlot) tvcSlots.forEach((card, slot) => {
       const c = TVC_CARDS.find((x) => x.id === card);
-      api.setTvcSlot(slot, (c && c.hw) || card);
+      api.setTvcSlot(slot, c && c.hw !== undefined ? c.hw : card);
     });
     applyTvcUsb();
     applySd();
+    apply2dfx();
     if (tvcSlotOf(SLOT_CARD256) >= 0) fetchDefaultCardFlash();
   }
 
@@ -1488,12 +1539,10 @@
     const grp = $('tvc-cards-group');
     const tvc = !!(machine && machine.type === 1);
     if (grp) grp.hidden = !tvc;
-    // the 2dfx card: on the TVC among the expansion ports (under port 3),
-    // on the Enterprise under the cartridge
+    // the 2dfx switch: on the Enterprise only (under the cartridge); on the
+    // TVC the card is chosen in a port
     const fx = $('fx-group');
-    if (tvc) $('tvc-slots-apply').before(fx);
-    else $('cart-group').after(fx);
-    fx.classList.toggle('in-ports', tvc);
+    if (fx) fx.hidden = tvc;
     renderUsb();
     renderSd();
   }
@@ -4589,7 +4638,9 @@ registerProcessor('ep-output', EPOutput);
       $('tvc-slots-note').textContent = !validTvcSlots(p)
         ? (p.includes(SLOT_VTDOS) && p.includes(SLOT_UPM)
           ? T('Egyszerre csak egy lemezkártya (VT-DOS vagy UPM) működik.')
-          : T('Egy kártya csak egy portban lehet.'))
+          : p.includes(SLOT_2DFX) && p.includes(SLOT_CARD256)
+            ? T('A 2dfx és a TVC256k++ nem lehet egyszerre a gépben: valódi TVC-n a két kártya együtt tönkreteheti a gépet.')
+            : T('Egy kártya csak egy portban lehet.'))
         : (changed ? T('Módosítva – a betöltés gombbal lép életbe.') : '');
     };
     for (const sel of selects) {
@@ -4636,11 +4687,6 @@ registerProcessor('ep-output', EPOutput);
       try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
       update();
       ddShow();
-      if (fxOn && tvcSlotOf(SLOT_CARD256) >= 0) {
-        fxOn = false;
-        try { localStorage.setItem('ep128web.2dfx', '0'); } catch (e) { }
-        setMessage(T('A 2dfx kártya kikapcsolva: a TVC256k++ mellett nem működik'));
-      }
       if (machine.type === 1) {
         autoTask = null;
         releaseAllKeys();
@@ -4743,7 +4789,7 @@ registerProcessor('ep-output', EPOutput);
   }
   function qsSaveTo(i) {
     check(api.saveSnapshot('/tmp/qs.ep128s'), T('mentés'));
-    quickSaves[i] = { machine: machine.id, slots: tvcSlots.slice(), fx: fxOn, time: Date.now(),
+    quickSaves[i] = { machine: machine.id, slots: tvcSlots.slice(), fx: fxActive(), time: Date.now(),
                       bytes: M.FS.readFile('/tmp/qs.ep128s'), card: saveCardState(), pic: qsPicture() };
     db.put('qs:' + i, quickSaves[i]);
     renderQuickSaves();
@@ -4756,7 +4802,7 @@ registerProcessor('ep-output', EPOutput);
   // a TVC256k++ program lost the memory it had on the card (U2 / U3...).
   const WEB_CHUNK = 0x45505701;
   function saveStateFile() {
-    const json = new TextEncoder().encode(JSON.stringify({ machine: machine.id, slots: tvcSlots.slice(), fx: fxOn }));
+    const json = new TextEncoder().encode(JSON.stringify({ machine: machine.id, slots: tvcSlots.slice(), fx: fxActive() }));
     const card = saveCardState();
     const x = new Uint8Array(8 + json.length + (card ? card.length : 0));
     x.set([0x45, 0x50, 0x57, 0x42], 0);
@@ -4799,6 +4845,12 @@ registerProcessor('ep-output', EPOutput);
   function loadSavedState(st) {
     const m = MACHINES.find((x) => x.id === st.machine);
     if (!m) throw new Error(T('ismeretlen gép: ') + st.machine);
+    // an older TVC state with the 2dfx on (before it was a card in a port)
+    if (m.type === 1 && st.slots && st.fx && !st.slots.includes(SLOT_2DFX) &&
+        !st.slots.includes(SLOT_CARD256) && st.slots.includes(SLOT_EMPTY)) {
+      st = Object.assign({}, st, { slots: st.slots.slice() });
+      st.slots[st.slots.indexOf(SLOT_EMPTY)] = SLOT_2DFX;
+    }
     const slotsDiffer = m.type === 1 && st.slots && st.slots.join() !== tvcSlots.join();
     if (m.id !== machine.id || slotsDiffer) {
       if (slotsDiffer) {
@@ -4810,9 +4862,8 @@ registerProcessor('ep-output', EPOutput);
       applyMachine(m);
       $('machine').value = m.id;
     }
-    if (st.fx !== undefined && !!st.fx !== fxOn) {
-      fxOn = !!st.fx;
-      try { localStorage.setItem('ep128web.2dfx', fxOn ? '1' : '0'); } catch (e) { }
+    if (m.type !== 1 && st.fx !== undefined && !!st.fx !== fxOn) {
+      setFxFor(m, st.fx);
       apply2dfx();
     }
     M.FS.writeFile('/tmp/qs.ep128s', st.bytes);
@@ -4907,7 +4958,7 @@ registerProcessor('ep-output', EPOutput);
     const bytes = M.FS.readFile('/tmp/rw.ep128s');
     let card = null;
     try { card = saveCardState(); } catch (e) { return; }
-    rwBuf.push({ machine: machine.id, slots: tvcSlots.slice(), fx: fxOn, bytes, card });
+    rwBuf.push({ machine: machine.id, slots: tvcSlots.slice(), fx: fxActive(), bytes, card });
     rwBytes += bytes.length + (card ? card.length : 0);
     while (rwBuf.length > RW_MAX || (rwBytes > RW_MAX_BYTES && rwBuf.length > 1)) { const e = rwBuf.shift(); rwBytes -= e.bytes.length + (e.card ? e.card.length : 0); }
     rewindNote();
@@ -5152,46 +5203,20 @@ registerProcessor('ep-output', EPOutput);
   }
 
   // "256k++" programs need the TVC256k++ card, "2dfx" ones the 2dfx card
-  // (the two do not work together); returns true if the slots changed
+  // (never both: one takes the other's port); returns true if the slots
+  // changed
   function catalogCards(item) {
     const tags = catalogTags(item.title);
-    let changed = false;
-    if (tags.includes('256k++')) {
-      if (fxOn) {
-        fxOn = false;
-        try { localStorage.setItem('ep128web.2dfx', '0'); } catch (e) { }
-      }
-      if (tvcSlotOf(SLOT_CARD256) < 0) {
-        let slot = tvcSlots.indexOf(SLOT_EMPTY);
-        if (slot < 0) slot = 3;
-        tvcSlots = tvcSlots.slice();
-        tvcSlots[slot] = SLOT_CARD256;
-        changed = true;
-      }
-    } else if (tags.includes('2dfx')) {
-      if (!fxOn) {
-        fxOn = true;
-        try { localStorage.setItem('ep128web.2dfx', '1'); } catch (e) { }
-      }
-      const slot = tvcSlotOf(SLOT_CARD256);
-      if (slot >= 0) {
-        tvcSlots = tvcSlots.slice();
-        tvcSlots[slot] = SLOT_EMPTY;
-        changed = true;
-      }
-    }
-    if (changed) {
-      try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
-      refreshTvcSlotsUI();
-    }
-    return changed;
+    if (tags.includes('256k++')) return putTvcCard(SLOT_CARD256);
+    if (tags.includes('2dfx')) return putTvcCard(SLOT_2DFX);
+    return false;
   }
 
   // the cards a catalog program asks for are not in the machine
   function catalogNeedsCards(item) {
     const tags = catalogTags(item.title);
-    return (tags.includes('256k++') && (tvcSlotOf(SLOT_CARD256) < 0 || fxOn)) ||
-           (tags.includes('2dfx') && (!fxOn || tvcSlotOf(SLOT_CARD256) >= 0));
+    return (tags.includes('256k++') && tvcSlotOf(SLOT_CARD256) < 0) ||
+           (tags.includes('2dfx') && tvcSlotOf(SLOT_2DFX) < 0);
   }
 
   async function launchCatalogItem(item) {
@@ -6795,7 +6820,7 @@ registerProcessor('ep-output', EPOutput);
 
   // the 2dfx commands of the I/O log: the F8h writes with the F9h bytes after them
   function dbgFxLog() {
-    if (!fxOn) return '';
+    if (!fxActive()) return '';
     if (!dbgIoLogOn) return T('\nParancsnapló: kapcsold be az I/O naplót (I/O napló fül), és a 2dfx parancsai itt jelennek meg.\n');
     const log = api.dbgIoLog(4096).trim().split('\n').filter(Boolean).map((l) => l.split(' '));
     const cmds = [];
@@ -6817,7 +6842,7 @@ registerProcessor('ep-output', EPOutput);
   // what writing 'v' to 'port' does (paging, video mode, colours decoded)
   function dbgPortWriteNote(port, v) {
     port &= 0xFF;
-    if (port === 0xF8 && fxOn) return dbgFxCommand(v);
+    if (port === 0xF8 && fxActive()) return dbgFxCommand(v);
     if (machine && machine.type === 1) {
       const p = port & 0x7F;
       if (p >= 0x60 && p < 0x70) return dbgTvcColour(v);
@@ -7433,7 +7458,7 @@ registerProcessor('ep-output', EPOutput);
           const l = dbgLabel(parseInt(pc, 16));
           const pn = dbgPortName(parseInt(port, 16), w === '1');
           const wn = w === '1' ? dbgPortWriteNote(parseInt(port, 16), parseInt(v, 16)) :
-                     (parseInt(port, 16) === 0xF8 && fxOn ? dbgFxStatus(parseInt(v, 16)) : '');
+                     (parseInt(port, 16) === 0xF8 && fxActive() ? dbgFxStatus(parseInt(v, 16)) : '');
           const c = [l, pn, wn].filter(Boolean).join(', ');
           return pc + '  ' + (w === '1' ? 'OUT ' : 'IN  ') + '  ' + port + '   ' + v + (c ? '   ; ' + c : '');
         }).join('\n') : (dbgIoLogOn ? T('még nincs adat') : T('kapcsold be az I/O naplót'));
@@ -8394,7 +8419,8 @@ registerProcessor('ep-output', EPOutput);
   const pageStarted = async () => { while (!api || !machine) await sleepMs(50); };
   // the TVC cards by name for ep.machine(id, {slots})
   const EP_CARD_IDS = { empty: SLOT_EMPTY, vtdos: SLOT_VTDOS, upm: SLOT_UPM, file: SLOT_FILEIO,
-                        gamecard: 3, soundcard: 4, card256: SLOT_CARD256, nanosd: SLOT_NANOSD };
+                        gamecard: 3, soundcard: 4, card256: SLOT_CARD256, nanosd: SLOT_NANOSD,
+                        '2dfx': SLOT_2DFX };
   let monCapture = null;                // ep.monitor(): the output of a command
 
   // --- deterministic keys for programs: pressed / released at once (not
@@ -9087,17 +9113,28 @@ registerProcessor('ep-output', EPOutput);
       if (!m) throw new Error('unknown machine: ' + id + ' (see ep.machines())');
       if (opts.slots) {
         const v = opts.slots.map((c) => (typeof c === 'number' ? c : EP_CARD_IDS[String(c).toLowerCase()]));
+        if (v.includes(SLOT_2DFX) && v.includes(SLOT_CARD256))
+          throw new Error('slots: the 2dfx and the TVC256k++ cannot be in the machine together (on a real TVC they can destroy it)');
         if (!validTvcSlots(v)) throw new Error('slots: 4 of ' + Object.keys(EP_CARD_IDS).join(', '));
         tvcSlots = v;
         try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
+        refreshTvcSlotsUI();
       }
       if (opts.cpuClock !== undefined && m.type === 0) setCpuClock(opts.cpuClock);
       if (opts.card256fw !== undefined) setCard256Fw(String(opts.card256fw).replace(/^0\./, ''), true);
       if (opts.card256timing !== undefined) setCard256Timing(opts.card256timing);
       if (opts.fx !== undefined) {
-        fxOn = !!opts.fx;
-        try { localStorage.setItem('ep128web.2dfx', fxOn ? '1' : '0'); } catch (e) { }
+        // TVC: the card goes into a free port, or out of its port
+        if (m.type === 1 && !opts.fx && tvcSlotOf(SLOT_2DFX) >= 0) {
+          tvcSlots = tvcSlots.slice();
+          tvcSlots[tvcSlotOf(SLOT_2DFX)] = SLOT_EMPTY;
+          try { localStorage.setItem('ep128web.tvcSlots', JSON.stringify(tvcSlots)); } catch (e) { }
+          refreshTvcSlotsUI();
+        } else {
+          setFxFor(m, opts.fx);
+        }
       }
+      if (opts.sid !== undefined) setFxSidModel(opts.sid);
       autoTask = null;
       aiKeysReset(true);
       releaseAllKeys();
@@ -9197,7 +9234,8 @@ registerProcessor('ep-output', EPOutput);
       io: ready ? epIoObj() : null,
       keys: [...new Set([...aiHeld, ...aiFrame, ...aiPresses.map((p) => p.name)])],
       breakError: dbgBreakError,
-      tvcSlots: machine && machine.type === 1 ? tvcSlots.slice() : null, fx: fxOn,
+      tvcSlots: machine && machine.type === 1 ? tvcSlots.slice() : null, fx: fxActive(),
+      fxSid: fxSidModel ? 8580 : 6581,
       card256fw: machine && machine.type === 1 ? '0.' + card256Fw : null,
       card256early: ready && machine && machine.type === 1 && api.cardEarly
         ? { count: api.cardEarly(0), reg: api.cardEarly(1), pc: api.cardEarly(2) } : null,
@@ -9242,7 +9280,7 @@ registerProcessor('ep-output', EPOutput);
     // the machine's state (with the TVC256k++ / 2dfx cards), to restore later
     snapshot: () => {
       check(api.saveSnapshot('/tmp/ai.ep128s'), T('mentés'));
-      return { machine: machine.id, slots: tvcSlots.slice(), fx: fxOn, time: Date.now(),
+      return { machine: machine.id, slots: tvcSlots.slice(), fx: fxActive(), time: Date.now(),
                bytes: M.FS.readFile('/tmp/ai.ep128s'), card: saveCardState(),
                timing: Array.from(f64(api.dbgTiming(), 8)), timingVars: epTimingVars() };
     },
@@ -10066,6 +10104,7 @@ ep.log('CTRL+ESC megnyomva');`)
       setTvcBw: c('ep_set_tvc_bw', null, ['number']),
       getTvcBw: c('ep_get_tvc_bw', 'number', []),
       set2dfx: c('ep_set_2dfx', null, ['number']),
+      set2dfxSid: c('ep_set_2dfx_sid_model', null, ['number']),
       dbgState: c('ep_dbg_state', 'number', []),
       dbgInfo: c('ep_dbg_info', 'string', []),
       dbgPause: c('ep_dbg_pause', null, []),
@@ -10327,8 +10366,8 @@ ep.log('CTRL+ESC megnyomva');`)
       }
     }
     if (q.has('fx')) {
-      fxOn = q.get('fx') === '1';
-      try { localStorage.setItem('ep128web.2dfx', fxOn ? '1' : '0'); } catch (e) { }
+      const lm = MACHINES.find((x) => x.id === (MACHINE_ALIASES[q.get('m')] || q.get('m')));
+      setFxFor(lm || machine, q.get('fx') === '1');
     }
     return q;
   }
@@ -10423,7 +10462,7 @@ ep.log('CTRL+ESC megnyomva');`)
     const q = new URLSearchParams();
     q.set('m', machine.id);
     if (machine.type === 1) q.set('s', tvcSlots.join(','));
-    if (fxOn) q.set('fx', '1');
+    if (machine.type !== 1 && fxOn) q.set('fx', '1');
     let note = '';
     if (shareSrc && shareSrc.cat) q.set('p', shareSrc.cat);
     else if (shareSrc && shareSrc.url) { q.set('url', shareSrc.url); q.set('n', shareSrc.name); }
@@ -10497,7 +10536,7 @@ ep.log('CTRL+ESC megnyomva');`)
       if (ready) {
         try {
           if (api.saveSnapshot('/tmp/resume.ep128s') === 0) {
-            await db.put('resume', { machine: machine.id, slots: tvcSlots.slice(), fx: fxOn,
+            await db.put('resume', { machine: machine.id, slots: tvcSlots.slice(), fx: fxActive(),
                                      bytes: M.FS.readFile('/tmp/resume.ep128s'), card: saveCardState() });
             // the pendrive as the TVC left it (it is saved every 5 s otherwise)
             if (usbPlugged) await saveUsb();

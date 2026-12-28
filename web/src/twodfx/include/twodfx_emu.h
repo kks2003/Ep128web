@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 #define TWODFX_EMU_ABI_VERSION 1u
-#define TWODFX_EMU_VERSION "1.1.4"
+#define TWODFX_EMU_VERSION "1.2.2"
 #define TWODFX_EMU_RESOURCE_BYTES 8388608u
 #define TWODFX_EMU_SPRITE_COUNT 64u
 #define TWODFX_EMU_2DPT_SLOTS 256u
@@ -141,10 +141,16 @@ void twodfx_emu_destroy(twodfx_emu *d);
 /* Physical power cycle / reset: returns to cold F8h=50h wake gate. */
 void twodfx_emu_power_cycle(twodfx_emu *d);
 
-/* Host bus adapter: route writes on F8h and F9h; F8h reads only. */
+/* Host bus adapter: route writes on F8h and F9h; F8h reads only.
+ * read_f8 is the GUEST access: call it exactly once per guest F8h I/O read.
+ * During an RRAM read (8Bh..8Dh) each call consumes one data byte; otherwise
+ * it returns ordinary status. Its handle has been mutable since these commands were added.
+ * peek_f8 returns what the next guest read would return, consuming nothing:
+ * use it for debuggers and any other host-side inspection. */
 void twodfx_emu_write_f8(twodfx_emu *d, uint8_t value);
 void twodfx_emu_write_f9(twodfx_emu *d, uint8_t value);
-uint8_t twodfx_emu_read_f8(const twodfx_emu *d);
+uint8_t twodfx_emu_read_f8(twodfx_emu *d);
+uint8_t twodfx_emu_peek_f8(const twodfx_emu *d);
 
 /*
  * Host video/clock adapter: call VSYNC once per 50Hz video frame and HSYNC
@@ -155,6 +161,8 @@ uint8_t twodfx_emu_read_f8(const twodfx_emu *d);
  * many commands without advancing device time can fill the 16-job FIFO.
  * 25fps mode only halves scene-update acceptance, not these 50Hz callbacks.
  * IRQ is level-triggered by pending raster latches; wire to host /INT logic.
+ * irq_asserted is false throughout an RRAM read; raster_pending still reports
+ * the retained latches, which can assert the IRQ again after the last byte.
  */
 void twodfx_emu_vsync(twodfx_emu *d);
 void twodfx_emu_hsync(twodfx_emu *d, uint16_t raw_scanline);

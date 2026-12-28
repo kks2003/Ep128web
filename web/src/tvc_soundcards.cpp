@@ -1,4 +1,5 @@
 #include "tvc_soundcards.hpp"
+#include "twodfx_bridge.hpp"
 #include "emu76489.h"
 #include "opl3.h"
 #include "saa1099.hpp"
@@ -320,6 +321,8 @@ void TVCSoundCards::renderAudio(int32_t &outLeft, int32_t &outRight)
 {
   outLeft = 0;
   outRight = 0;
+  // the 2dfx card's SID (ports FCh, FDh)
+  TwoDfx::sidRender(outLeft, outRight);
   if (m_gameCardSlot < 0 && m_multiSoundSlot < 0)
     return;
 

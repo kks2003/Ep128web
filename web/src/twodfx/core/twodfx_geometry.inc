@@ -46,7 +46,6 @@ static int ellipse_pixel(int x,int y,int w,int h,int relaxed){
 }
 static void ellipse_paint(twodfx_raster*r,int x,int y,int w,int h,uint8_t c){
  if(w<=0||h<=0)return;
- if(w==1||h==1){gfx2d_draw_line_raw(r,x,y,x+w-1,y+h-1,1,c);return;}
  for(int yy=imax(y,r->y0);yy<=imin(y+h-1,r->y1);yy++)
   for(int xx=imax(x,r->x0);xx<=imin(x+w-1,r->x1);xx++)
    if(ellipse_pixel(xx-x,yy-y,w,h,1))twodfx_raster_plot(r,xx,yy,c);

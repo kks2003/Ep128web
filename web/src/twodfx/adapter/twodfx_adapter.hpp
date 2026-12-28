@@ -22,8 +22,13 @@ public:
     if ((z80Port & 255u) == 0xf8u) twodfx_emu_write_f8(device_, data);
     else if ((z80Port & 255u) == 0xf9u) twodfx_emu_write_f9(device_, data);
   }
-  uint8_t readPort(uint16_t z80Port) const {
+  /* Guest I/O read: consumes a byte during RRAM reads, hence not const. */
+  uint8_t readPort(uint16_t z80Port) {
     return (z80Port & 255u) == 0xf8u ? twodfx_emu_read_f8(device_) : 0xff;
+  }
+  /* Debugger/host inspection: never consumes. */
+  uint8_t peekPort(uint16_t z80Port) const {
+    return (z80Port & 255u) == 0xf8u ? twodfx_emu_peek_f8(device_) : 0xff;
   }
   void videoVSync() { twodfx_emu_vsync(device_); }
   void videoHSync(unsigned absoluteLine) {

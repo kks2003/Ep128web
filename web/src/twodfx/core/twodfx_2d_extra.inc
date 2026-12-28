@@ -164,18 +164,19 @@ static void raster_ext_round(twodfx_raster *r,int x,int y,unsigned w,unsigned h,
  if(fill)gfx2d_fill_round_rect_raw(r,x,y,w,h,rx,ry,fg);
  else gfx2d_draw_round_rect_raw(r,x,y,w,h,st,rx,ry,fg,bg);
 }
-static void curve_box(int *x,int *y,unsigned *w,unsigned *h,int ox,int oy,int rx,int ry){
- int left=*x-(int)*w,top=*y-(int)*h,right=*x+(int)*w,bottom=*y+(int)*h;
- if(ox==0 && oy==0){if(left< -rx)left=-rx;if(top< -ry)top=-ry;}
- *x=left;*y=top;*w=right-left+1;*h=bottom-top+1;
+/* Centre/radii to the complete signed box. Never clamp it here: the box defines
+   the curve, so only the pixel loops may clip. */
+static void curve_box(int *x,int *y,unsigned *w,unsigned *h){
+ *x -= (int)*w; *y -= (int)*h;
+ *w = *w * 2u + 1u; *h = *h * 2u + 1u;
 }
 static void raster_ext_ellipse(twodfx_raster*r,int x,int y,unsigned w,unsigned h,
- unsigned st,uint8_t fg,uint8_t bg,int fill,int ox,int oy,int rx,int ry){
- curve_box(&x,&y,&w,&h,ox,oy,rx,ry);
+ unsigned st,uint8_t fg,uint8_t bg,int fill){
+ curve_box(&x,&y,&w,&h);
  if(fill)gfx2d_fill_ellipse_raw(r,x,y,w,h,fg);else gfx2d_draw_ellipse_raw(r,x,y,w,h,st,fg,bg);
 }
 static void raster_ext_arc_pie(twodfx_raster*r,int x,int y,unsigned w,unsigned h,
- unsigned a,unsigned b,unsigned st,uint8_t fg,int pie,int ox,int oy,int rx,int ry){
- curve_box(&x,&y,&w,&h,ox,oy,rx,ry);
+ unsigned a,unsigned b,unsigned st,uint8_t fg,int pie){
+ curve_box(&x,&y,&w,&h);
  if(pie)gfx2d_draw_pie_raw(r,x,y,w,h,fg,a,b);else gfx2d_draw_arc_raw(r,x,y,w,h,st,fg,a,b);
 }
