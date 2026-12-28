@@ -214,6 +214,11 @@ megnyitja a címet, hogy a fájlt kézzel le lehessen tölteni és a képre húz
 Több programot tartalmazó ZIP-nél a `start=` adja meg, melyiket indítsa:
 `#m=tvc64p-22&url=https://…/jatekok.zip&start=JATEK.CAS` (a kis- és nagybetű
 mindegy, a kiterjesztés elhagyható); nélküle a szokásos választó jelenik meg.
+Lemezképet tartalmazó ZIP-nél a `start=` a lemezen lévő programot tölti be
+és indítja el (TVC: `LOAD "NÉV"`, majd az „ok” után `RUN`; Enterprise:
+`LOAD "NÉV"`, majd `RUN`); ha a ZIP-ben a lemez mellett ilyen nevű programfájl
+is van, azt indítja (a FILE: eszközről). `start=` nélkül a lemez
+könyvtárát listázza ki.
 Ha a cím végén nincs kiterjesztés (pl. `https://…/letoltes/jatek`), a ZIP-et a
 tartalmáról ismeri fel; a fájl neve megadható az `n=` paraméterrel is
 (`&n=jatek.zip`).
