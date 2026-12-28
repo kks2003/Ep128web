@@ -3515,7 +3515,10 @@ registerProcessor('ep-output', EPOutput);
       const files = [];
       for (const file of Array.from(fileList)) {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        if (extOf(file.name) === 'zip') files.push(...await unzip(bytes));
+        // a ZIP by its name, or by its content when the name has no
+        // extension (e.g. a download address such as .../lemmings-tvc)
+        const zipMagic = bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 3 && bytes[3] === 4;
+        if (extOf(file.name) === 'zip' || (!extOf(file.name) && zipMagic)) files.push(...await unzip(bytes));
         else files.push({ name: file.name, bytes });
       }
       const of = (kind) => files.filter((f) => fileKind(f) === kind);
@@ -10267,7 +10270,13 @@ ep.log('CTRL+ESC megnyomva');`)
           remoteFail(url, e);
           return;
         }
-        const name = q.get('n') || decodeURIComponent(new URL(url, location.href).pathname.split('/').pop()) || 'program';
+        // the name: n=, the server's Content-Disposition (if it lets the
+        // page read it), or the end of the address
+        let cd = '';
+        try { cd = r.headers.get('content-disposition') || ''; } catch (e) { }
+        const cdName = (/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd) || [])[1];
+        const name = q.get('n') || (cdName && decodeURIComponent(cdName)) ||
+          decodeURIComponent(new URL(url, location.href).pathname.split('/').pop()) || 'program';
         await loadFiles([new File([await r.blob()], name)]);
         shareSrc = { url, name };
       }
