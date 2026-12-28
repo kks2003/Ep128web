@@ -27,7 +27,19 @@ void card_reset(void);
 /* register file, without the memory, drive, USB and SID registers that the
  * C++ side handles */
 uint8_t card_reg_read(uint8_t r);
+/* a write as the card's bus side sees it: the value is stored at once; returns
+ * the register number to be queued for the other core, or -1 */
+int card_reg_store(uint8_t r, uint8_t v);
+/* the other core's part; params, end: the parameters of a function call */
+void card_reg_process(uint8_t r, uint8_t d, uint8_t *params, uint8_t *end);
+/* both at once */
 void card_reg_write(uint8_t r, uint8_t v);
+/* REG_FUNCTION_EXECUTE or REG_FUNCTION_MULTI_EXECUTE */
+bool card_func_register(uint8_t r);
+/* the parameters in the card's RAM, NULL if the page is not mapped */
+uint8_t *card_func_params(void);
+/* estimated running time in microseconds */
+uint32_t card_func_time(uint8_t r, uint8_t d, uint8_t *params, uint8_t *end);
 /* the TVC's border colour port ($00) */
 void card_border_write(uint8_t v);
 

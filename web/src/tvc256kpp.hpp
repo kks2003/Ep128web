@@ -102,6 +102,17 @@ class TVC256kpp {
   uint8_t  debugRegister(int r);       // as read, without side effects
   size_t   psramSize() const { return psram_.size(); }
   static TVC256kpp *current;
+  // The card runs its built-in functions on its other core, later than they
+  // are written to REG_FUNCTION_EXECUTE / REG_FUNCTION_MULTI_EXECUTE, and the
+  // register reads $FF only when they are finished. true: as on the card,
+  // with estimated running times; false: every function is run at once.
+  static bool realTiming;
+  // set when the program did not wait for the end of a function: number of
+  // cases, the register written (or read) in the last one, and its PC
+  static uint32_t earlyCount;
+  static uint8_t earlyRegister;
+  static uint16_t earlyPC;
+  static uint16_t (*getPC)();
   // the card's state for quick saves (registers, fast RAM, PSRAM, the
   // firmware's variables); loadState() returns false for a bad blob
   void saveState(std::vector<uint8_t>& out);
@@ -123,6 +134,16 @@ class TVC256kpp {
   std::vector<uint8_t> psram_;
   uint8_t *buf_[2];                // internal pages 16 / 17 (PSRAM windows)
   uint8_t overlay_[768];
+  // register writes waiting for the card's other core
+  struct QueueItem { uint8_t reg, value; };
+  QueueItem queue_[256];           // as in the firmware: but never overwritten
+  uint8_t queueHead_, queueTail_;
+  bool    funcRunning_;            // the function at the tail is running
+  uint32_t queueWait_;             // audio samples to its next step
+  uint32_t clockSeen_;             // samples since the last vertical sync
+  bool    funcHasParams_;
+  std::vector<uint8_t> params_, paramsOrig_;   // read at the function's start
+  uint8_t *paramsAddr_;
   double  sidDC_;                  // DC level of the vSID output
   static const uint8_t *currentOverlay_;
   void (*pagingCb_)(void *);
@@ -131,6 +152,14 @@ class TVC256kpp {
   int  baseSlotPort() const { return 0x10 + 0x10 * slot_; }
   uint8_t regRead(uint8_t r);
   void regWrite(uint8_t r, uint8_t v);
+  void queueWrite(uint8_t r, uint8_t v);
+  void queueRun();                 // the items that need no more waiting
+  void queueStart();               // the function at the tail
+  void queueFinish();
+  void queueFlush();               // everything at once
+  void queueClear();
+  bool functionBusy() const;
+  void checkEarly(uint8_t r);
   void selectFast(int i, uint8_t v);
   void mapPsram(int i);
   void writebackBuffer(int i);

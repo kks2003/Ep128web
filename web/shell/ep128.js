@@ -551,6 +551,28 @@
     }
     return v;
   }
+  // the card's built-in functions take time, as on the real card (or not)
+  let card256Timing = true;
+  try { card256Timing = localStorage.getItem('ep128web.card256Timing') !== '0'; } catch (e) { }
+  function setCard256Timing(on) {
+    card256Timing = !!on;
+    try { localStorage.setItem('ep128web.card256Timing', on ? '1' : '0'); } catch (e) { }
+    if ($('card256-timing')) $('card256-timing').checked = card256Timing;
+    if (api && api.cardTiming) api.cardTiming(on ? 1 : 0);
+    return card256Timing;
+  }
+  // a program that does not wait for the end of a card function: one message
+  // after a start of the machine
+  let card256Early = 0;
+  function checkCard256Early() {
+    if (!api || !api.cardEarly || !machine || machine.type !== 1) return;
+    const n = api.cardEarly(0);
+    if (n && !card256Early) {
+      setMessage(F('TVC256k++: a program nem várta meg egy kártyafüggvény végét (regiszter: {0}, PC: {1}); valódi kártyán is hibázhat',
+                   hex(api.cardEarly(1), 2), hex(api.cardEarly(2), 4)), true);
+    }
+    card256Early = n;
+  }
   // the GameCard's real EPROM: its boot menu and games (Expansions tab)
   const SLOT_GAMECARD = 3;
   let gameCardRom = false;
@@ -1544,6 +1566,7 @@
   function applyMachine(m, coldReset) {
     machine = m;
     if (api && api.cardFw) api.cardFw(card256Fw);
+    if (api && api.cardTiming) api.cardTiming(card256Timing ? 1 : 0);
     if (api && api.gamecardRom) api.gamecardRom(gameCardRom ? 1 : 0);
     if (api && api.setTvcBw) api.setTvcBw(tvcBw ? 1 : 0);
     if (m.type === 1 && !m.cart) lastPlainTvc = m.id;
@@ -4591,6 +4614,8 @@ registerProcessor('ep-output', EPOutput);
     ddShow();
     $('card256-fw').value = String(card256Fw);
     $('card256-fw').onchange = (e) => { setCard256Fw(e.target.value); canvas.focus({ preventScroll: true }); };
+    $('card256-timing').checked = card256Timing;
+    $('card256-timing').onchange = (e) => { setCard256Timing(e.target.checked); canvas.focus({ preventScroll: true }); };
     $('gamecard-rom').checked = gameCardRom;
     $('gamecard-rom').onchange = (e) => { setGameCardRom(e.target.checked); canvas.focus({ preventScroll: true }); };
     refreshTvcSlotsUI = () => { show(); update(); ddShow(); };
@@ -9058,6 +9083,7 @@ registerProcessor('ep-output', EPOutput);
       }
       if (opts.cpuClock !== undefined && m.type === 0) setCpuClock(opts.cpuClock);
       if (opts.card256fw !== undefined) setCard256Fw(String(opts.card256fw).replace(/^0\./, ''), true);
+      if (opts.card256timing !== undefined) setCard256Timing(opts.card256timing);
       if (opts.fx !== undefined) {
         fxOn = !!opts.fx;
         try { localStorage.setItem('ep128web.2dfx', fxOn ? '1' : '0'); } catch (e) { }
@@ -9163,6 +9189,8 @@ registerProcessor('ep-output', EPOutput);
       breakError: dbgBreakError,
       tvcSlots: machine && machine.type === 1 ? tvcSlots.slice() : null, fx: fxOn,
       card256fw: machine && machine.type === 1 ? '0.' + card256Fw : null,
+      card256early: ready && machine && machine.type === 1 && api.cardEarly
+        ? { count: api.cardEarly(0), reg: api.cardEarly(1), pc: api.cardEarly(2) } : null,
       tvcBw: machine && machine.type === 1 ? tvcBw : null,
       cpuHz: cpuClockHz()
     }),
@@ -9848,6 +9876,7 @@ ep.log('CTRL+ESC megnyomva');`)
 
   function updateStatus() {
     pollDemo();
+    checkCard256Early();
     if (tapeName) {
       const pos = api.tapePosition(), len = api.tapeLength();
       const fmt = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
@@ -9999,6 +10028,8 @@ ep.log('CTRL+ESC megnyomva');`)
       setMouse: c('ep_set_mouse', null, ['number', 'number', 'number', 'number']),
       cardMouse: c('ep_card_mouse', null, ['number']),
       cardFw: c('ep_card_fw', 'number', ['number']),
+      cardTiming: c('ep_card_timing', 'number', ['number']),
+      cardEarly: c('ep_card_early', 'number', ['number']),
       sdInsert: c('ep_sd_insert', 'number', ['number']),
       sdList: c('ep_sd_list', 'string', ['string']),
       sdPut: c('ep_sd_put', 'number', ['string', 'string']),
