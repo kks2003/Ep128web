@@ -3,8 +3,8 @@
  * sources/firmware/TVC-IO/TVC-IO-main-sys.c, MIT license, Vass Sandor):
  * initRegisterPointers(), the register part of irq_handler_slotn() and of
  * process_queue_cycle(). The firmware queues the register writes for its
- * other core; here they are processed at once, so a function call written to
- * REG_FUNCTION_EXECUTE has completed when the Z80 reads the register back.
+ * other core: card_reg_store() is the bus side, card_reg_process() the queue
+ * side, tvc256kpp.cpp has the queue and its timing (TVC256kpp::queue...).
  * The memory, drive, USB and SID registers are handled in tvc256kpp.cpp.
  * Changes for Ep128web: GPIO and PIO accesses removed, card_* interface. */
 #include "card_shim.h"
@@ -189,7 +189,7 @@ static void initRegisterPointers(void) {
     }
 }
 
-static uint8_t* getFunctionParamAddress(void) {
+uint8_t* card_func_params(void) {
     uint32_t pos = 0;
     if(registerFunctionParamStart & 0x80) {
         if(currentP3 == 255) {
@@ -206,7 +206,10 @@ static uint8_t* getFunctionParamAddress(void) {
 }
 
 /* the register value in the firmware's process_queue_cycle() */
-static void processRegisterWrite(uint8_t registerSelect, uint8_t d) {
+/* functionParamAddress, paramEnd: the parameters of the two function call
+ * registers (card_func_params() or a copy of them), otherwise not used */
+void card_reg_process(uint8_t registerSelect, uint8_t d,
+                      uint8_t *functionParamAddress, uint8_t *paramEnd) {
     uint8_t data = d;
     switch(registerSelect) {
         case REG_SPRITE_FOREGROUND:
@@ -319,7 +322,6 @@ static void processRegisterWrite(uint8_t registerSelect, uint8_t d) {
             break;
         case REG_FUNCTION_EXECUTE:
             {
-                uint8_t *functionParamAddress = getFunctionParamAddress();
                 if(functionParamAddress && tvc256k_funct_struct_array[d].func) {
                     registerFunctionResult = tvc256k_funct_struct_array[d].func(functionParamAddress);
                 } else {
@@ -330,7 +332,6 @@ static void processRegisterWrite(uint8_t registerSelect, uint8_t d) {
             break;
         case REG_FUNCTION_MULTI_EXECUTE:
             {
-                uint8_t *functionParamAddress = getFunctionParamAddress();
                 if(functionParamAddress) {
                     uint8_t *functionParamAddressSave = functionParamAddress;
                     uint8_t numOfFunctions = d;
@@ -352,7 +353,7 @@ static void processRegisterWrite(uint8_t registerSelect, uint8_t d) {
                         functionParamAddress += paramSize;
                         /* Ep128web: the parameter list must stay in the card's
                          * RAM (the firmware does not check this) */
-                        if(functionParamAddress >= TVC_RAM + TVC_RAM_SIZE) {
+                        if(functionParamAddress >= paramEnd) {
                             registerFunctionResult = 0x80 + i + 1;
                             break;
                         }
@@ -390,16 +391,88 @@ uint8_t card_reg_read(uint8_t r) {
     return data;
 }
 
-void card_reg_write(uint8_t r, uint8_t v) {
+/* the firmware's bus side: the value is stored at once; returns the register
+ * number to be queued for card_reg_process(), or -1 */
+int card_reg_store(uint8_t r, uint8_t v) {
     uint8_t *regdata_p = register_pointer_storage_write[r];
     if(regdata_p != NULL) {
         *regdata_p = v;
     }
     if(r >= REG_SPRITE_ENABLE_LOW) {
-        processRegisterWrite(r, v);
+        return r;
     } else if(r >= REG_SPRITE_FOREGROUND) {
-        processRegisterWrite(r & 0xf0, v);
+        return r & 0xf0;
     }
+    return -1;
+}
+
+void card_reg_write(uint8_t r, uint8_t v) {
+    int q = card_reg_store(r, v);
+    if(q >= 0)
+        card_reg_process((uint8_t)q, v, card_func_params(), TVC_RAM + TVC_RAM_SIZE);
+}
+
+/* Estimated running time of a built-in function in microseconds. These are
+ * not measured values: they are of the right order of magnitude (fast RAM
+ * about 150 bytes, PSRAM about 20 bytes in a microsecond), so that a program
+ * that does not wait for the end of the function goes wrong here too. */
+static uint32_t functionTime(uint8_t code, const uint8_t *p, const uint8_t *end) {
+    uint32_t len = 0;
+    if(end - p >= 9) {
+        len = p[6] | (p[7] << 8) | (p[8] << 16);
+        if(len > 0x800000)
+            len = 0x800000;
+    }
+    switch(code) {
+        case 0:             /* clear_text_screen */
+            return 20;
+        case 1:             /* clear_bitmap_screen */
+            return 200;
+        case 11:            /* memory_move_short */
+            return 20;
+        case 12:            /* memory_move_full */
+            return 3 + len / 150;
+        case 13:            /* memory_move_from_slow */
+        case 14:            /* memory_move_to_slow */
+            return 3 + len / 20;
+        case 15:            /* copy_dir_to_psram */
+            return 5000;
+        case 20:            /* zx7Decompress: the length is not known yet */
+            return 2000;
+        case 29:            /* flood fills */
+        case 40:
+            return 500;
+        case 16:
+        case 26: case 27: case 28: case 30: case 31:
+        case 33: case 37: case 38: case 39:
+            return 50;
+        case 34: case 35: case 36:
+            return 1000;
+        default:            /* file functions, then the short ones */
+            return (code >= 128 ? 1500 : 5);
+    }
+}
+
+uint32_t card_func_time(uint8_t r, uint8_t d, uint8_t *params, uint8_t *end) {
+    if(!params)
+        return 1;
+    if(r == REG_FUNCTION_EXECUTE)
+        return functionTime(d, params, end);
+    uint32_t t = 0;
+    for(int i=0; i<d && params < end; i++) {
+        uint8_t code = *params++;
+        if(params >= end || !tvc256k_funct_struct_array[code].func)
+            break;
+        t += functionTime(code, params, end);
+        params += getFunctionParamSize(params, tvc256k_funct_struct_array[code].param_size);
+    }
+    return t;
+}
+
+/* the function call registers read back as the function number until the
+ * function is finished */
+bool card_func_register(uint8_t r) {
+    return (r == REG_FUNCTION_EXECUTE || r == REG_FUNCTION_MULTI_EXECUTE);
 }
 
 void card_border_write(uint8_t data) {

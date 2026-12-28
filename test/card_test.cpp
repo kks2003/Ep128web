@@ -209,6 +209,83 @@ static void graphicsChecks(TVC256kpp &c)
   wr(c, 0x20, 0xA5, 0);
 }
 
+static void ticks(TVC256kpp &c, int n)
+{
+  int32_t l = 0, r = 0;
+  while (n-- > 0)
+    c.renderAudio(l, r);
+}
+
+static int waitDone(TVC256kpp &c, int reg)
+{
+  int n = 0;
+  while (rd(c, 0x20, reg) != 0xFF && ++n < 1000000)
+    ticks(c, 1);
+  return n;
+}
+
+// the functions run on the card's other core, later
+static void timingChecks(TVC256kpp &c)
+{
+  uint8_t *ram = c.fastRam();
+  CHECK(TVC256kpp::realTiming);
+  // memory_move_full: $18000 -> $20000, 24000 bytes
+  std::memset(ram + 0x18000, 0x11, 24000);
+  std::memset(ram + 0x20000, 0, 24000);
+  wr(c, 0x20, 0xC1, 0);
+  uint8_t q[9] = { 0, 0, 2, 0, 0x80, 1, 0xC0, 0x5D, 0 };
+  std::memcpy(params(c), q, 9);
+  wr(c, 0x20, 0xC0, 12);
+  CHECK(rd(c, 0x20, 0xC0) == 12);          // running
+  CHECK(ram[0x20000] == 0);
+  ticks(c, 5);                             // it has read the parameters
+  params(c)[2] = 3;                        // no effect any more
+  CHECK(ram[0x20000] == 0);
+  CHECK(waitDone(c, 0xC0) > 10);
+  CHECK(ram[0x20000] == 0x11 && ram[0x20000 + 23999] == 0x11 && ram[0x30000] == 0);
+  CHECK(params(c)[2] == 3);
+  CHECK(TVC256kpp::earlyCount == 0);       // the program waited
+  // two calls without waiting: both use the second one's parameters
+  std::memset(ram + 0x20000, 0, 24000);
+  std::memcpy(params(c), q, 9);
+  wr(c, 0x20, 0xC0, 12);
+  params(c)[2] = 3;
+  wr(c, 0x20, 0xC0, 12);
+  CHECK(TVC256kpp::earlyCount == 1 && TVC256kpp::earlyRegister == 0xC0);
+  CHECK(waitDone(c, 0xC0) > 10);
+  ticks(c, 200);                           // $FF belongs to the first one
+  CHECK(ram[0x20000] == 0 && ram[0x30000] == 0x11);
+  // the parameter page changed before the start
+  std::memcpy(params(c), q, 9);
+  wr(c, 0x20, 0xC0, 12);
+  wr(c, 0x20, 0xB0, 9);
+  CHECK(TVC256kpp::earlyCount == 2 && TVC256kpp::earlyRegister == 0xB0);
+  waitDone(c, 0xC0);
+  CHECK(ram[0x20000] == 0);
+  wr(c, 0x20, 0xB0, 4);
+  // output parameters: set, get pen colour in a list
+  params(c)[0] = 22; params(c)[1] = 5; params(c)[2] = 21;
+  wr(c, 0x20, 0xC6, 2);
+  CHECK(rd(c, 0x20, 0xC6) == 2 && params(c)[3] != 5);
+  CHECK(waitDone(c, 0xC6) < 100 && params(c)[3] == 5);
+  CHECK(rd(c, 0x20, 0xC2) == 0);
+  // other register writes keep their order behind the function
+  wr(c, 0x20, 0xC0, 1);
+  wr(c, 0x20, 0x90, 0x05);
+  waitDone(c, 0xC0);
+  ticks(c, 1);
+  CHECK(rd(c, 0x20, 0x70) == 1 && rd(c, 0x20, 0x72) == 1 && rd(c, 0x20, 0x71) == 0);
+  // a saved state has no function running; without a clock it does not hang
+  wr(c, 0x20, 0xC0, 1);
+  std::vector<uint8_t> st;
+  c.saveState(st);
+  CHECK(rd(c, 0x20, 0xC0) == 0xFF);
+  c.videoVSync();
+  wr(c, 0x20, 0xC0, 1);
+  c.videoVSync();
+  CHECK(rd(c, 0x20, 0xC0) == 0xFF);
+}
+
 int main()
 {
   TVC256kpp c;
@@ -221,6 +298,9 @@ int main()
   c.setEnabled(true);
   c.setSlot(1);
   CHECK(c.getSlot() == 1);
+  timingChecks(c);
+  TVC256kpp::realTiming = false;           // the rest: functions run at once
+  c.reset(true);
 
   // port decoding: slot 1 -> base $20, ports +0,+1,+2,+4,+5,+6
   for (int p = 0x20; p <= 0x2F; p++) {

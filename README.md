@@ -273,13 +273,18 @@ A panelt a kép alatti sor végén lévő 💾 gomb nyitja/csukja (alapból csuk
   bővítőkártyákkal, 2dfx-szel) készült, betöltéskor átvált arra. A TVC256k++
   és a 2dfx kártya állapota (regiszterek, RAM, PSRAM, sprite-ok, a 2dfx
   videomemóriája) is a mentés része, a TVC256k++ firmware-verziójával együtt.
+  Minden hely alatt látszik, mennyi helyet foglal (a fejlécben az összes), a
+  visszatekerésnél pedig, mennyi memóriát használ a puffer.
 - **TVC256k++ firmware** (Bővítők fül): 0.25 (a legújabb, alapértelmezett) vagy
   0.24. A 0.25 javítja a 0.24 hibáit (fájl vége, hozzáfűzés, írás a PSRAM
   meghajtóra, görgetés, SID reset…); a 0.24 régebbi programok kipróbálásához
   választható. Váltáskor a gép újraindul. Részletek:
   [docs/tvc256kpp-firmware-hibak.md](docs/tvc256kpp-firmware-hibak.md).
-  Minden hely alatt látszik, mennyi helyet foglal (a fejlécben az összes), a
-  visszatekerésnél pedig, mennyi memóriát használ a puffer.
+- **TVC256k++: valósághű függvényidők** (Bővítők fül, alapból be): a kártya beépített
+  függvényei késve futnak le, mint a valódi kártyán, és a paramétereiket csak az
+  induláskor olvassák ki. Az a program, amely nem várja meg, hogy a `$C0` / `$C6`
+  regiszter 255-öt adjon, itt is hibázik, és az oldal ki is írja (a hívás helyével).
+  A futási idők becslések, nem mért értékek. Kikapcsolva minden függvény azonnal lefut.
 - **Visszatekerés**: bekapcsolva másodpercenként pillanatképet tesz el az utolsó
   ~30 másodpercről; a „⏪ 5 mp” gomb 5 másodpercet ugrik vissza (többször is
   megnyomható). A beállítást az oldal megjegyzi.

@@ -114,6 +114,11 @@ const uint8_t TVC256kpp::kFwMinor;
 extern "C" { extern int card_fw_minor; }
 
 TVC256kpp *TVC256kpp::current = (TVC256kpp *) 0;
+bool TVC256kpp::realTiming = true;
+uint32_t TVC256kpp::earlyCount = 0;
+uint8_t TVC256kpp::earlyRegister = 0;
+uint16_t TVC256kpp::earlyPC = 0;
+uint16_t (*TVC256kpp::getPC)() = 0;
 
 TVC256kpp::TVC256kpp()
   : enabled_(false), slot_(1), border_(0), romPage_(0),
@@ -164,6 +169,8 @@ bool TVC256kpp::loadROM(const uint8_t *data, size_t size)
 
 void TVC256kpp::setDefaults()
 {
+  queueClear();
+  earlyCount = 0;
   std::memset(regs_, 0, sizeof(regs_));
   sel_[0] = sel_[1] = 0;
   inc_[0] = inc_[1] = 1;
@@ -184,6 +191,7 @@ void TVC256kpp::setDefaults()
 
 void TVC256kpp::reset(bool cold)
 {
+  queueFlush();
   // Warm reset: the card keeps paging and memory contents, only the video
   // state is reinitialised (firmware: reset_handler()). Cold reset: full
   // re-init.
@@ -359,7 +367,7 @@ uint8_t TVC256kpp::regRead(uint8_t r)
 void TVC256kpp::regWrite(uint8_t r, uint8_t v)
 {
   if (isFirmwareRegister(r)) {
-    card_reg_write(r, v);
+    queueWrite(r, v);
     return;
   }
   if (r >= REG_VSID_BASE) {
@@ -374,10 +382,12 @@ void TVC256kpp::regWrite(uint8_t r, uint8_t v)
     selectFast(1, v);
     return;
   case REG_MEMORY_MAP_8M_P2_LOW:
+    queueFlush();                          // queued after the functions
     regs_[r] = v;
     mapPsram(0);
     return;
   case REG_MEMORY_MAP_8M_P3_LOW:
+    queueFlush();
     regs_[r] = v;
     mapPsram(1);
     return;
@@ -409,6 +419,7 @@ void TVC256kpp::regWrite(uint8_t r, uint8_t v)
   case REG_USB_MSC_CMD:
     // file commands run to completion at once; the register then reads 0 or
     // the error code + $80 (the Z80 side polls it)
+    queueFlush();
     flushPsramBuffers();
     regs_[r] = TVC256kppFS::mscCommand(v, ioRam_);
     reloadPsramBuffers();
@@ -421,6 +432,126 @@ void TVC256kpp::regWrite(uint8_t r, uint8_t v)
     break;
   }
   regs_[r] = v;
+}
+
+// ---------------------------------------------------------------------------
+// the queue of the card's other core
+
+namespace {
+  const uint32_t kQueueLatency = 2;        // about 5 us
+  const size_t kMaxParams = 0x4000;
+}
+
+bool TVC256kpp::functionBusy() const
+{
+  for (uint8_t i = queueTail_; i != queueHead_; i++) {
+    if (card_func_register(queue_[i].reg))
+      return true;
+  }
+  return false;
+}
+
+void TVC256kpp::checkEarly(uint8_t r)
+{
+  if (!functionBusy())
+    return;
+  earlyCount++;
+  earlyRegister = r;
+  earlyPC = (getPC ? getPC() : 0);
+}
+
+void TVC256kpp::queueClear()
+{
+  queueHead_ = queueTail_ = 0;
+  funcRunning_ = false;
+  queueWait_ = 0;
+}
+
+void TVC256kpp::queueWrite(uint8_t r, uint8_t v)
+{
+  int q = card_reg_store(r, v);
+  if (q < 0)
+    return;
+  if (!card_func_register(uint8_t(q)) && queueHead_ == queueTail_) {
+    card_reg_process(uint8_t(q), v, 0, 0);
+    return;
+  }
+  if (queueHead_ == queueTail_)
+    queueWait_ = kQueueLatency;
+  queue_[queueHead_].reg = uint8_t(q);
+  queue_[queueHead_].value = v;
+  queueHead_++;
+  if (!realTiming || uint8_t(queueHead_ + 1) == queueTail_)   // or full
+    queueFlush();
+}
+
+// The function reads its parameters when it starts: they are copied then,
+// and the results appear when it ends.
+void TVC256kpp::queueStart()
+{
+  const QueueItem &m = queue_[queueTail_];
+  uint8_t *p = card_func_params();
+  uint32_t us = 1;
+  funcHasParams_ = (p != 0);
+  paramsAddr_ = p;
+  if (p) {
+    size_t n = size_t(TVC256kppFS::fastRam() + TVC_RAM_SIZE - p);
+    if (n > kMaxParams)
+      n = kMaxParams;
+    paramsOrig_.assign(p, p + n);
+    params_.assign(p, p + n);
+    params_.resize(n + 64, 0);             // a list cut off at the end of the RAM
+    us = card_func_time(m.reg, m.value, &params_[0], &params_[0] + n);
+  }
+  funcRunning_ = true;
+  queueWait_ = us * 50U / 128U + 1U;       // 2.56 us units
+}
+
+void TVC256kpp::queueFinish()
+{
+  const QueueItem m = queue_[queueTail_];
+  uint8_t *p = (funcHasParams_ ? &params_[0] : (uint8_t *) 0);
+  card_reg_process(m.reg, m.value, p, p ? p + paramsOrig_.size() : p);
+  // the output parameters
+  if (p) {
+    for (size_t i = 0; i < paramsOrig_.size(); i++) {
+      if (p[i] != paramsOrig_[i])
+        paramsAddr_[i] = p[i];
+    }
+  }
+  funcRunning_ = false;
+  queueTail_++;
+  // card_reg_process() set the register to $FF, even if the next call was
+  // already written there: as on the card
+}
+
+void TVC256kpp::queueRun()
+{
+  while (queueTail_ != queueHead_ && queueWait_ == 0) {
+    if (!card_func_register(queue_[queueTail_].reg)) {
+      const QueueItem m = queue_[queueTail_++];
+      card_reg_process(m.reg, m.value, 0, 0);
+    }
+    else if (!funcRunning_)
+      queueStart();
+    else
+      queueFinish();
+  }
+}
+
+void TVC256kpp::queueFlush()
+{
+  while (queueTail_ != queueHead_) {
+    if (!card_func_register(queue_[queueTail_].reg)) {
+      const QueueItem m = queue_[queueTail_++];
+      card_reg_process(m.reg, m.value, 0, 0);
+      continue;
+    }
+    if (!funcRunning_)
+      queueStart();
+    queueFinish();
+  }
+  queueWait_ = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -439,6 +570,8 @@ bool TVC256kpp::handleRead(uint16_t port, uint8_t &val)
     val = sel_[set];
     break;
   case 1:
+    if (sel_[set] == 0xC2)                 // the result of a running function
+      checkEarly(sel_[set]);
     val = regRead(sel_[set]);
     sel_[set] = uint8_t(sel_[set] + inc_[set]);
     break;
@@ -467,6 +600,11 @@ bool TVC256kpp::handleWrite(uint16_t port, uint8_t value)
     sel_[set] = value;
     break;
   case 1:
+    switch (sel_[set]) {                   // must not change during a function
+    case REG_MEMORY_P2: case REG_MEMORY_P3:
+    case 0xC0: case 0xC1: case 0xC6: case 0xC7:
+      checkEarly(sel_[set]);
+    }
     regWrite(sel_[set], value);
     sel_[set] = uint8_t(sel_[set] + inc_[set]);
     break;
@@ -512,8 +650,12 @@ bool TVC256kpp::handleSlotROMWrite(uint16_t addr, uint16_t slotPaging,
 
 void TVC256kpp::videoVSync()
 {
-  if (enabled_)
-    card_gfx_vsync();
+  if (!enabled_)
+    return;
+  if (clockSeen_ == 0)                     // no sound, no clock: do not hang
+    queueFlush();
+  clockSeen_ = 0;
+  card_gfx_vsync();
 }
 
 void TVC256kpp::videoLine(int paperStart)
@@ -573,6 +715,12 @@ void TVC256kpp::renderAudio(int32_t &outLeft, int32_t &outRight)
 {
   if (!enabled_)
     return;
+  clockSeen_++;
+  if (queueTail_ != queueHead_) {
+    if (queueWait_)
+      queueWait_--;
+    queueRun();
+  }
   // SID clocks (336 MHz / 341) per TVC audio sample (1562500 / 4 Hz), 16.16
   const uint32_t step = uint32_t((336000000.0 / 341.0) / 390625.0 * 65536.0 + 0.5);
   // The card's PWM output (0..65535) is AC coupled: its DC level, about 100
@@ -645,6 +793,7 @@ namespace {
 
 void TVC256kpp::saveState(std::vector<uint8_t>& out)
 {
+  queueFlush();
   flushPsramBuffers();
   put32(out, kCardStateMagic);
   put32(out, uint32_t(TVC256kppFS::fastRamSize()));
@@ -701,6 +850,7 @@ bool TVC256kpp::loadState(const uint8_t *p, size_t n)
     int fw = int(tag & 0xFF);
     card_fw_minor = (fw <= 24 ? 24 : 25);
   }
+  queueClear();
   border_ = *r.bytes(1);
   std::memcpy(regs_, r.bytes(sizeof(regs_)), sizeof(regs_));
   std::memcpy(sel_, r.bytes(2), 2);

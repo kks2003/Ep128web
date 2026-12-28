@@ -611,6 +611,29 @@ EMSCRIPTEN_KEEPALIVE int ep_card_fw(int v)
   return card_fw_minor;
 }
 
+static uint16_t cardGetPC()
+{
+  return (vm ? vm->getProgramCounter() : 0);
+}
+
+// TVC256k++: the built-in functions take time, as on the card (1), or are
+// finished at once (0); -1: only the query
+EMSCRIPTEN_KEEPALIVE int ep_card_timing(int v)
+{
+  TVC256kpp::getPC = &cardGetPC;
+  if (v >= 0)
+    TVC256kpp::realTiming = (v != 0);
+  return (TVC256kpp::realTiming ? 1 : 0);
+}
+
+// how many times the program did not wait for the end of a function since
+// the power-on; what: 0: the count, 1: the register of the last one, 2: its PC
+EMSCRIPTEN_KEEPALIVE uint32_t ep_card_early(int what)
+{
+  return (what == 1 ? uint32_t(TVC256kpp::earlyRegister)
+          : what == 2 ? uint32_t(TVC256kpp::earlyPC) : TVC256kpp::earlyCount);
+}
+
 EMSCRIPTEN_KEEPALIVE const uint32_t *ep_frame_buffer()
 {
   return display->getFrameBuffer();
@@ -2270,6 +2293,13 @@ EMSCRIPTEN_KEEPALIVE const char *ep_dbg_card256()
                 unsigned(c->debugRegister(0xC3)), unsigned(c->debugRegister(0xC4)),
                 unsigned(c->debugRegister(0xC5)), unsigned(c->debugRegister(0xD0)));
   out += tmp;
+  if (TVC256kpp::earlyCount) {
+    std::snprintf(tmp, sizeof(tmp),
+                  "Nem várta meg a kártyafüggvény végét: %u  (utoljára: regiszter %02X, PC %04X)\n",
+                  unsigned(TVC256kpp::earlyCount), unsigned(TVC256kpp::earlyRegister),
+                  unsigned(TVC256kpp::earlyPC));
+    out += tmp;
+  }
   out += "Regiszterek:\n    ";
   for (int i = 0; i < 16; i++) {
     std::snprintf(tmp, sizeof(tmp), " %X ", i);
