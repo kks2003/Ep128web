@@ -1332,12 +1332,22 @@
     }, 5000);
   }
 
+  // The status line. A message goes when the next one comes. Otherwise a
+  // normal message stays 5 s, an error 1 minute: an error is not cleared
+  // by setMessage('') (e.g. the end of an autostart) before that.
+  const MSG_TIME = 5000, ERROR_TIME = 60000;
+  let errorUntil = 0;
   function setMessage(text, isError) {
+    if (!text && Date.now() < errorUntil) return;
+    clearTimeout(setMessage.t);
     statusMsg.textContent = text || '';
     statusMsg.style.color = isError ? '' : 'var(--muted)';
-    if (text && !isError) {
-      clearTimeout(setMessage.t);
-      setMessage.t = setTimeout(() => { statusMsg.textContent = ''; }, 5000);
+    errorUntil = text && isError ? Date.now() + ERROR_TIME : 0;
+    if (text) {
+      setMessage.t = setTimeout(() => {
+        statusMsg.textContent = '';
+        errorUntil = 0;
+      }, isError ? ERROR_TIME : MSG_TIME);
     }
   }
 
