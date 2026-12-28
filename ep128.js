@@ -2029,6 +2029,21 @@ registerProcessor('ep-output', EPOutput);
   function stepAutoTask() {
     const a = autoTask;
     const phaseTime = a.t - a.phaseT;
+    if (a.phase === 'waitok') {
+      // a.then is typed once BASIC shows "ok" again (e.g. RUN after the LOAD
+      // of a program from a disk); a program that starts by itself never
+      // gets there: then nothing more is typed
+      if (phaseTime > 500000 && screenPrompt()) {
+        a.phase = 'type';
+        a.events = buildKeyEvents(a.then);
+        a.then = null;
+      } else if (phaseTime > 60e6) {
+        a.then = null;
+        a.events = [];
+        a.phase = 'type';
+      }
+      return 20000;
+    }
     if (a.phase === 'boot') {
       // wait for the end of the memory test: the ENTERPRISE logo appears in
       // the middle of the (previously black) screen
@@ -2100,6 +2115,11 @@ registerProcessor('ep-output', EPOutput);
     }
     if (a.phase === 'logo') {
       a.phase = 'basic';
+      a.phaseT = a.t;
+      return 20000;
+    }
+    if (a.then) {
+      a.phase = 'waitok';
       a.phaseT = a.t;
       return 20000;
     }
@@ -2467,6 +2487,12 @@ registerProcessor('ep-output', EPOutput);
       const names = upmCasFiles(bytes);
       setMessage(T('UPM lemez az A: meghajtóban') + moved);
       if (names.length) chooseUpmProgram(names);
+    } else if (diskStart) {
+      // the link's start=NAME: LOAD "NAME", then RUN at BASIC's "ok"
+      const name = diskStart.replace(/\.cas$/i, '');
+      setMessage(F(T('Lemez az A: meghajtóban – LOAD "{0}", RUN…'), name) + moved + wrong);
+      startAutostart('load "' + name + '"\n', null, false, tvcRedirectFor(SLOT_VTDOS));
+      autoTask.then = 'run\n';
     } else {
       // what to do with it (Machine menu): the directory, LOAD "*" or nothing
       let act = 'dir';
@@ -3065,7 +3091,14 @@ registerProcessor('ep-output', EPOutput);
       }
       check(api.setDisk(0, '/disk/' + diskName), T('lemez'));
       setMessage(T('Lemez az A: meghajtóban'));
-      startAutostart(':def_dev_disk\n:dir\n', null);
+      if (diskStart) {
+        // the link's start=NAME: LOAD "NAME" (a machine code program starts
+        // by itself), then RUN at BASIC's "ok" (a BASIC program)
+        startAutostart(':def_dev_disk\nload "' + diskStart + '"\n', null);
+        autoTask.then = 'run\n';
+      } else {
+        startAutostart(':def_dev_disk\n:dir\n', null);
+      }
     }
   }
 
@@ -3569,6 +3602,7 @@ registerProcessor('ep-output', EPOutput);
   // the stored names, case-insensitively, with or without its extension, or
   // a file in a ZIP's folder (stored as folder_name)
   let startWanted = null;
+  let diskStart = null;                 // start= for a disk image: LOAD, RUN
   function findStartFile(want, names) {
     const w = String(want).trim().toLowerCase();
     const strip = (n) => n.replace(/\.[^.]*$/, '');
@@ -3629,13 +3663,18 @@ registerProcessor('ep-output', EPOutput);
     if (want && !wanted && progFiles.length) setMessage(T('Nincs ilyen fájl a betöltöttek között: ') + want, true);
     if (snapshots.length) {
       loadSnapshotFile(snapshots[0]);
-    } else if (disks.length) {
+    } else if (disks.length && !wanted) {
+      // (with start= naming a program file next to the disk image, that
+      // program starts instead, below)
       // with two disk images, the second one goes into drive B: (in name
       // order, e.g. disk1 -> A:, disk2 -> B:, whatever order the browser
       // gives them in)
       disks.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
       if (disks.length > 1) loadDiskFileB(disks[1]);
+      // the link's start=: that program of the disk is loaded and run
+      diskStart = want && !wanted ? want : null;
       loadDiskFile(disks[0]);
+      diskStart = null;
       if (disks.length > 1) {
         // the message names both drives
         const shown = statusMsg.textContent;
@@ -8307,9 +8346,13 @@ registerProcessor('ep-output', EPOutput);
   // BASIC waits for a command: the last line with text is "ok" (EP and TVC)
   // (the clock line of the ZT ROM, e.g. "14:51:21  26 11 19", which comes
   // last in the line table, does not count)
-  function atPrompt() {
+  // BASIC's "ok" in the last line of the screen
+  function screenPrompt() {
     const t = screenLines().filter((l) => l.trim() && !/^\s*\d\d:\d\d:\d\d\s+\d\d \d\d \d\d\s*$/.test(l));
-    return !autoTask && t.length > 0 && /^ok$/i.test(t[t.length - 1].trim());
+    return t.length > 0 && /^ok$/i.test(t[t.length - 1].trim());
+  }
+  function atPrompt() {
+    return !autoTask && screenPrompt();
   }
   const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
   // the page has started (the module is loaded and a machine is chosen)

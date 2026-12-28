@@ -3,6 +3,7 @@
 // rows are whole HTML blocks (data-i18n-html="name" in index.html).
 // A text missing here stays Hungarian.
 window.EP_I18N_STRINGS = [
+  ["Lemez az A: meghajtóban – LOAD \"{0}\", RUN…", "Disk in drive A: – LOAD \"{0}\", RUN…", "Diskette in Laufwerk A: – LOAD \"{0}\", RUN…", "Диск у приводі A: – LOAD \"{0}\", RUN…"],
   ["Az automatikus letöltés nem sikerült", "The automatic download failed", "Der automatische Download ist fehlgeschlagen", "Автоматичне завантаження не вдалося"],
   ["nem érhető el", "not reachable", "nicht erreichbar", "недоступний"],
   ["nem ROM-csomag", "not a ROM package", "kein ROM-Paket", "не пакет ПЗП"],
