@@ -1,4 +1,4 @@
-# 2dfx 1.1.4 command reference
+# 2dfx 1.2.2 command reference
 
 This is the complete current guest-command reference for emulator integrators. It covers sprites, global controls, every implemented resource and 2DPT command, 3D, overlays and demo selection. Host callback wiring is in [INTEGRATION.md](INTEGRATION.md); migration instructions are separate in [UPGRADING.md](UPGRADING.md). Command names use the public 2dfx names throughout.
 
@@ -18,7 +18,9 @@ After a physical reset, send `50h` followed by a nonzero engine mode. Before thi
 
 Collision is a two-horizontal-pixel cell approximation between enabled, collision-enabled sprites with overlapping bounding boxes. It is evaluated in the stored framebuffer, including pixels outside the host's visible window. The completed result appears at the next VSYNC and is retained across skipped frames.
 
-An upload transaction (`80h..82h`, including its header) or UNZX1 argument transaction (`83h..85h`) ignores ordinary F8h commands. `8Fh SYS_RESET` can abort it. A completed `8Eh SHOW_FW` command enters a terminal information display: all subsequent F8h/F9h writes, including SYS_RESET, are ignored until a physical reset.
+During an RRAM read (`8Bh..8Dh`) F8h returns RRAM data instead of these status bits; see [RRAM byte and block access](#rram-byte-and-block-access).
+
+An upload or RRAM write transaction (`80h..82h`, `89h..8Ah`, including its header), UNZX1 argument transaction (`83h..85h`) or RRAM read (`8Bh..8Dh`, until its last data byte is read) ignores ordinary F8h commands. `8Fh SYS_RESET` can abort it. A completed `8Eh SHOW_FW` command enters a terminal information display: all subsequent F8h/F9h writes, including SYS_RESET, are ignored until a physical reset.
 
 ## Command families and parameter notation
 
@@ -30,6 +32,7 @@ An upload transaction (`80h..82h`, including its header) or UNZX1 argument trans
 | `5Bh..5Fh` | Resource definitions |
 | `60h..7Fh` | Background 2DPT slots |
 | `80h..88h` | Upload, decompression, mesh definition, global projection/camera |
+| `89h..8Dh` | RRAM byte/block write and read |
 | `8Eh..95h` | System commands and global logo/pointer controls |
 | `C0h..DFh` | Built-in demo selection |
 | `E0h..FFh` | Foreground 2DPT slots |
@@ -49,7 +52,7 @@ Soft sprite, global-parameter and 2DPT input sessions can be replaced by a new
 F8h command. A global/2DPT command commits only after all of its parameters
 arrive; an interrupted partial packet leaves that command's existing state
 unchanged. Sprite bytes are the exception: each received SPB byte updates its
-shadow byte immediately. Strict upload/UNZX1 sessions follow the rules above.
+shadow byte immediately. Strict upload/UNZX1/RRAM sessions follow the rules above.
 
 ## Global commands and resources
 
@@ -80,7 +83,12 @@ shadow byte immediately. Strict upload/UNZX1 sessions follow the rules above.
 | `86h` DEFINE_MESH | 7 | id, address[3], vertices−1, triangle-count high, triangle-count low |
 | `87h` SET_3D_PROJECTION | 8 | FX, FY, near, far: four unsigned 16-bit little-endian values |
 | `88h` SET_CAMERA_POSE | 10 | X[2], Y[2], Z[2], angle high bits, roll low, yaw low, pitch low |
-| `8Eh` SHOW_FW | 0 | Terminal 1.1.4 information screen |
+| `89h` RRAM_WRITE_BYTE | 4 | address[3], data; stored unchanged |
+| `8Ah` RRAM_WRITE_BLOCK8 | 4 + data | address[3], length8, payload; zero length means 256; stores bytes unchanged |
+| `8Bh` RRAM_READ_BYTE | 3 | address[3]; then read 1 byte from F8h |
+| `8Ch` RRAM_READ_BLOCK8 | 4 | address[3], length8; then read length8 bytes from F8h; zero means 256 |
+| `8Dh` RRAM_READ_BLOCK16 | 5 | address[3], length low, length high; then read that many bytes from F8h; zero means 65536 |
+| `8Eh` SHOW_FW | 0 | Terminal 1.2.2 information screen |
 | `8Fh` SYS_RESET | 0 | Reset application/resources while preserving engine mode |
 | `90h` SHOW_BUILTIN_LOGO | 4 | XY high bits (bit 7=small), X low, Y low, main/accent colours |
 | `91h` HIDE_BUILTIN_LOGO | 0 | Hide logo |
@@ -97,6 +105,10 @@ Unassigned commands have no drawing or resource effect. An unavailable demo sele
 `40h..4Fh` selects the global transparent index directly: `40h` means index 0,
 `4Fh` means index 15, and no F9h byte follows. This selects an index, not an RGB
 colour. The host emulator maps indices to its NICK palette/BIAS or TVC colours.
+The change takes effect immediately, as on 2dfx hardware, where it drives the
+colour comparator directly. It does not wait for the next frame. The frame
+already on screen is still filled with the previous index, so in NORMAL mode
+that background can be visible until the next rendered frame.
 
 `50h SET_ENGINE_MODE` selects OFF, NORMAL or FORCED. OFF removes the overlay
 without deleting resources, descriptors or drawing lists. Resource processing
@@ -120,7 +132,8 @@ They use raw host scanline numbers and unusually take the **high byte first**.
 Writing a comparator clears its own pending latch. Reaching its enabled line
 sets that latch; passing the line or reaching VSYNC does not clear it.
 `58h CLEAR_RASTER_INT` acknowledges all four. The host IRQ is the OR of the
-four pending latches; it remains asserted until acknowledged. These callbacks
+four pending latches; it remains asserted until acknowledged, except that an
+RRAM read suppresses it as described below. These callbacks
 and comparators operate independently of scene cadence.
 
 ### System lifecycle
@@ -136,7 +149,10 @@ awake. In the portable model reset completes synchronously; on 2dfx hardware
 STATUS0 indicates the asynchronous reset interval.
 
 `8Eh SHOW_FW` stops the application, cancels pending resource work and prepares
-the 1.1.4 information page. The next VSYNC publishes it in FORCED mode. This is
+the 1.2.2 information page, without the application's sprites or drawing. It
+shows `FIRMWARE: 1.2.2`, `MODE: TVC` or
+`MODE: ENTERPRISE` for the machine profile, and always `TYPE: EMU` in this
+emulator. The next VSYNC publishes it in FORCED mode. This is
 terminal: even `SYS_RESET` is ignored until `twodfx_emu_power_cycle` or device
 recreation. A physical reset returns to the cold wake gate.
 
@@ -190,6 +206,34 @@ same FIFO. RAW leaves decoded bytes unchanged; NICK/TVC convert decoded
 literal bytes and copy back-references from already-converted output. Choose
 the variant from the source graphics format, independently of the selected
 host machine. Compression does not change descriptor dimensions or addresses.
+
+### RRAM byte and block access
+
+`89h..8Dh` access resource RAM directly by absolute 23-bit address, on both
+machine profiles. Bytes are never converted: a read returns the stored internal
+byte, including for data that arrived through a NICK or TVC upload. Addresses
+advance by one byte and wrap from 7FFFFFh to 000000h.
+
+The two writes behave as UPLOAD_RAW with a shorter header. The byte commands
+have no length byte.
+
+A read command starts its session at once. Send the **complete** header to F9h,
+then read F8h exactly as many times as the length; `IN`, `INI` and `INIR` all
+work. Each read returns one byte and advances. The read that returns the last
+byte also ends the session, so the following F8h read is ordinary status.
+
+- Do not read F8h before the header is complete. Such reads consume nothing:
+  they return status before the third address byte and the first data byte
+  after it.
+- Until the last byte has been read, F8h commands and extra F9h bytes are
+  ignored. There is no abort command or timeout: read the remaining bytes, or
+  send SYS_RESET with its normal destructive effect.
+- From the read opcode to the last byte, the raster IRQ output is suppressed.
+  Latches already pending are kept and assert the IRQ again afterwards.
+  Comparator matches during the read are discarded, not delivered later. The
+  comparators keep their settings, and other interrupt sources are unaffected.
+- A read does not wait for queued UNZX1 jobs. It returns the current contents;
+  HSYNC/VSYNC continue to service the queue during the read.
 
 RAW graphics store the left pixel in the low nibble, the right pixel in the high nibble. Bitmap/sprite row stride is `(width+1)/2` bytes; odd widths do not carry the unused nibble into the next row. NICK and TVC conversion commands are available on both machine profiles. Both map source bits as follows:
 
@@ -295,7 +339,10 @@ corner radii X and Y. Zero rectangle dimensions draw nothing.
 
 ELLIPSE and FILL_ELLIPSE take a centre and horizontal/vertical radii, not a
 bounding-box corner and dimensions. ELLIPSE uses ink for its outline and the
-same optional paper rule; FILL_ELLIPSE uses ink. ARC draws the angular portion
+same optional paper rule; FILL_ELLIPSE uses ink. All four curve commands span
+`2*radius+1` pixels on each axis, so a zero radius is one pixel. Parts outside
+the screen or clip rectangle are cropped; clipping never changes the shape.
+ARC draws the angular portion
 of an ellipse outline; PIE fills the sector in ink. Angles are unsigned 8-bit
 clockwise values: 0=top, 64=right, 128=bottom, 192=left.
 A start angle greater than the end angle
@@ -387,8 +434,17 @@ World axes are +X right, +Y up and +Z forward. Object rotations are ROLL about
 Z, YAW about Y, then PITCH about X. Draw commands apply object pose, inverse
 camera pose, clipping and perspective projection. A larger FX/FY enlarges the
 projection on that axis. Invalid vertex indices are skipped.
+After projection, a vertex's horizontal and vertical distances from the optical
+centre are each limited to ±1,000,000 pixels, as on 2dfx hardware. Because the
+axes are limited separately, a mesh with a vertex beyond this limit can be
+drawn distorted. The horizontal limit is passed when `|x|*FX/z` exceeds
+1,000,000 in camera space, and the vertical limit likewise with y and FY. This
+needs a very small near distance or very large FX/FY; with the default
+projection it does not occur in ordinary scenes.
 SET_XY_OFFSET moves the projected mesh image in screen space without changing
-its world pose; SET_CLIP_RECT clips its rendered pixels. WIREFRAME ignores paper.
+its world pose; SET_CLIP_RECT clips its rendered pixels. Mesh edges are cut to
+the clip rectangle before they are drawn, so rounding can move the visible part
+of an edge slightly, typically by one pixel. WIREFRAME ignores paper.
 
 ## Logo and pointer
 
@@ -448,7 +504,7 @@ The pointer cache, shape, colours and position publish with an accepted scene.
 
 ## Reserved commands and host integration boundary
 
-`59h..5Ah`, `89h..8Dh`, `96h..BFh` and `7Dh/FDh` are unassigned.
+`59h..5Ah`, `96h..BFh` and `7Dh/FDh` are unassigned.
 `7Eh/FEh` is a reserved, unimplemented extension prefix. They have no resource
 or drawing effect. `D6h..DFh` are unavailable demo selectors and stop demo
 updates as described above. Do not invent parameter lengths for reserved

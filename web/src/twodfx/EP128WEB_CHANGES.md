@@ -1,6 +1,6 @@
-# Ep128web changes to the 2dfx 1.1.4 module
+# Ep128web changes to the 2dfx 1.2.2 module
 
-The module is the upstream 1.1.4 source tree with the `src/` level removed
+The module is the upstream 1.2.2 source tree with the `src/` level removed
 (`src/core` → `core`, …); CMakeLists.txt and tests/ are not included.
 One local change, in `core/twodfx_emu.c` (so SOURCE_MANIFEST.sha256 no
 longer matches that file):

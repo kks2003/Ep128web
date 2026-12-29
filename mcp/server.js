@@ -220,15 +220,16 @@ server.registerTool('set_machine', {
   description: 'Switches to a machine with a cold start and waits for the BASIC prompt.',
   inputSchema: {
     id: z.string().describe('machine id (list_machines)'),
-    slots: z.array(z.enum(['empty', 'file', 'vtdos', 'upm', 'gamecard', 'soundcard', 'card256', 'nanosd'])).length(4).optional()
-      .describe('TVC expansion ports 0-3'),
-    fx: z.boolean().optional().describe('the 2dfx graphics card'),
+    slots: z.array(z.enum(['empty', 'file', 'vtdos', 'upm', 'gamecard', 'soundcard', 'card256', 'nanosd', '2dfx'])).length(4).optional()
+      .describe('TVC expansion ports 0-3 (2dfx and card256 are never accepted together: on a real TVC they can destroy the machine)'),
+    fx: z.boolean().optional().describe('the 2dfx graphics card (TVC: into a free port; it has a SID on ports FCh: register select, FDh: data)'),
+    sid: z.enum(['6581', '8580']).optional().describe('TVC: the model of the 2dfx card\'s SID'),
     card256fw: z.enum(['0.24', '0.25']).optional().describe('the TVC256k++ card\'s firmware version (default: the one set on the page, 0.25)'),
     cpu_mhz: z.number().min(2).max(50).optional().describe('Enterprise: the Z80 clock in MHz (turbo machines, e.g. 6, 7.12, 10; default 4 or the last one set; see cpu_clock)')
   }
-}, async ({ id, slots, fx, card256fw, cpu_mhz }) => {
-  await inPage(([i, s, f, w, c]) => ep.machine(i, Object.assign({}, s ? { slots: s } : {}, f !== null ? { fx: f } : {}, w ? { card256fw: w } : {}, c ? { cpuClock: c } : {})),
-    [id, slots || null, fx === undefined ? null : fx, card256fw || null, cpu_mhz ? Math.round(cpu_mhz * 1e6) : null]);
+}, async ({ id, slots, fx, sid, card256fw, cpu_mhz }) => {
+  await inPage(([i, s, f, w, c, d]) => ep.machine(i, Object.assign({}, s ? { slots: s } : {}, f !== null ? { fx: f } : {}, w ? { card256fw: w } : {}, c ? { cpuClock: c } : {}, d ? { sid: d } : {})),
+    [id, slots || null, fx === undefined ? null : fx, card256fw || null, cpu_mhz ? Math.round(cpu_mhz * 1e6) : null, sid || null]);
   return text(await inPage(() => ({ state: ep.state(), screen: ep.screenText() })));
 });
 

@@ -405,6 +405,12 @@ EMSCRIPTEN_KEEPALIVE void ep_set_2dfx(int enabled)
   TwoDfx::configure(twoDfxWanted, machineType);
 }
 
+// the 2dfx card's SID on the TVC: 0 = MOS 6581, 1 = MOS 8580
+EMSCRIPTEN_KEEPALIVE void ep_set_2dfx_sid_model(int model)
+{
+  TwoDfx::setSidModel(model);
+}
+
 EMSCRIPTEN_KEEPALIVE const char *ep_last_error()
 {
   return lastError.c_str();
@@ -899,7 +905,8 @@ namespace {
     out.insert(out.end(), data.begin(), data.end());
   }
 
-  const uint32_t kChunkCard256 = 1U, kChunk2dfx = 2U, kChunkSound = 3U;
+  const uint32_t kChunkCard256 = 1U, kChunk2dfx = 2U, kChunkSound = 3U,
+                 kChunkSid = 4U;
 
 }       // namespace
 
@@ -921,6 +928,9 @@ EMSCRIPTEN_KEEPALIVE int ep_save_card_state(const char *fileName)
     if (data.empty() || !twodfx_emu_save_snapshot(d, &data[0], data.size()))
       return -1;
     putChunk(raw, kChunk2dfx, data);
+    TwoDfx::sidSaveState(data);         // the card's SID (TVC), if used
+    if (!data.empty())
+      putChunk(raw, kChunkSid, data);
   }
   TVCSoundCards *sc = TVCSoundCards::current;
   if (machineType == 1 && sc && (sc->isGameCardEnabled() || sc->isMultiSoundEnabled())) {
@@ -974,6 +984,10 @@ EMSCRIPTEN_KEEPALIVE int ep_load_card_state(const char *fileName)
       if (!(d && TwoDfx::isEnabled() && twodfx_emu_load_snapshot(d, p, n)))
         ok = false;
       TwoDfx::clearOverlay();
+    }
+    else if (tag == kChunkSid) {
+      if (!TwoDfx::sidLoadState(p, n))
+        ok = false;
     }
     else if (tag == kChunkSound) {
       TVCSoundCards *sc = TVCSoundCards::current;
@@ -2204,7 +2218,7 @@ EMSCRIPTEN_KEEPALIVE const char *ep_dbg_2dfx()
                 "Képkocka: %u  Raszter IRQ: %02X  Ütközés: %s  Demó: %s\n",
                 twodfx_emu_machine(d) == TWODFX_EMU_TVC ? "TVC" : "Enterprise",
                 (mode >= 0 && mode < 3) ? modes[mode] : "?",
-                unsigned(twodfx_emu_read_f8(d)),
+                unsigned(twodfx_emu_peek_f8(d)),
                 unsigned(twodfx_emu_transparent_colour(d)),
                 unsigned(twodfx_emu_fps(d)),
                 unsigned(twodfx_emu_video_frame_count(d)),

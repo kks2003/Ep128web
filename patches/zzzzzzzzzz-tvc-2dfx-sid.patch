@@ -1,0 +1,44 @@
+--- a/src/tvc64vm.cpp
++++ b/src/tvc64vm.cpp
+@@ -91,6 +91,20 @@
+   TwoDfx::writePort(uint8_t(addr), value);
+ }
+ 
++// the 2dfx card's SID (Ep128web): FCh register select, FDh data
++static uint8_t twoDfxSidReadCallback(void *userData, uint16_t addr)
++{
++  (void) userData;
++  return TwoDfx::sidRead(uint8_t(addr));
++}
++
++static void twoDfxSidWriteCallback(void *userData,
++                                   uint16_t addr, uint8_t value)
++{
++  (void) userData;
++  TwoDfx::sidWrite(uint8_t(addr), value);
++}
++
+ // 2dfx colour index (bit 0: I, 1: R, 2: G, 3: B) to TVC colour byte
+ static const uint8_t twoDfxTVCPalette[16] = {
+   0x00, 0x40, 0x04, 0x44, 0x10, 0x50, 0x14, 0x54,
+@@ -196,7 +210,8 @@
+           tmp += uint32_t(audioOutputLevelTable[audioOutputLevel]);
+         if (soundCards && (soundCards->isGameCardEnabled()
+                            || soundCards->isMultiSoundEnabled()
+-                           || (card256 && card256->isEnabled()))) {
++                           || (card256 && card256->isEnabled())
++                           || TwoDfx::sidActive())) {
+           int32_t extL = 0, extR = 0;
+           soundCards->renderAudio(extL, extR);
+           if (card256)
+@@ -1499,6 +1514,10 @@
+         0x00F8, 0x00F9, &twoDfxPortReadCallback, (void *) this, 0x0000);
+     ioPorts.setWriteCallback(
+         0x00F8, 0x00F9, &twoDfxPortWriteCallback, (void *) this, 0x0000);
++    ioPorts.setReadCallback(
++        0x00FC, 0x00FD, &twoDfxSidReadCallback, (void *) this, 0x0000);
++    ioPorts.setWriteCallback(
++        0x00FC, 0x00FD, &twoDfxSidWriteCallback, (void *) this, 0x0000);
+     crtc.setHSyncStateChangeCallback(&hSyncStateChangeCallback, (void *) this);
+     crtc.setVSyncStateChangeCallback(&vSyncStateChangeCallback, (void *) this);
+     // the TVC samples the cursor start / end lines at the horizontal display

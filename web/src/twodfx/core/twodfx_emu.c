@@ -18,7 +18,7 @@
 #define TWODFX_FRAME_PIXELS (TWODFX_EMU_VIDEO_W_MAX * TWODFX_EMU_VIDEO_H_MAX)
 
 enum { SESSION_NONE, SESSION_SPRITE, SESSION_2DPT, SESSION_CTRL,
-       SESSION_UPLOAD, SESSION_UNZX };
+       SESSION_UPLOAD, SESSION_UNZX, SESSION_RRAM_READ };
 
 typedef struct {
   uint32_t source, destination;
@@ -416,7 +416,8 @@ void twodfx_emu_write_f8(twodfx_emu *d, uint8_t c) {
     else { clear_sessions(d); }
     return;
   }
-  if (d->session == SESSION_UPLOAD || d->session == SESSION_UNZX) return;
+  if (d->session == SESSION_UPLOAD || d->session == SESSION_UNZX ||
+      d->session == SESSION_RRAM_READ) return;
   clear_sessions(d);
   if (c < 0x40) { d->session = SESSION_SPRITE; d->spb_id = c; return; }
   if (c < 0x50) { d->transparent = (uint8_t)(c & 15u); return; }
@@ -436,7 +437,9 @@ void twodfx_emu_write_f8(twodfx_emu *d, uint8_t c) {
     if (d->param_needed) { d->session = SESSION_2DPT; d->opcode = (uint8_t)(c & 0x7f); d->foreground = 1; }
     return;
   }
-  if (c >= 0x80 && c <= 0x82) { d->session = SESSION_UPLOAD; d->upload_convert = (uint8_t)(c - 0x80); return; }
+  if (c >= 0x80 && c <= 0x82) { d->session = SESSION_UPLOAD; d->opcode = c; d->upload_convert = (uint8_t)(c - 0x80); return; }
+  if (c == 0x89 || c == 0x8a) { d->session = SESSION_UPLOAD; d->opcode = c; d->upload_convert = 0; return; }
+  if (c >= 0x8b && c <= 0x8d) { d->session = SESSION_RRAM_READ; d->opcode = c; return; }
   if (c >= 0x83 && c <= 0x85) { d->session = SESSION_UNZX; d->opcode = c; d->param_needed = 6; return; }
   if (c == 0x8e) { egg_stop(d); clear_resource_jobs(d); d->terminal = 1; return; } /* render later */
   if (c == 0x91) { d->logo_visible = 0; return; }
@@ -508,22 +511,38 @@ static void ctrl_commit(twodfx_emu *d) {
     twodfx_3d_scene_set_camera(&d->scene3d,d->params);
   }
 }
+/* Shared by the uploads and the RRAM byte/block commands. Header bytes are
+   address[3] plus no length (89h/8Bh), length8 (8Ah/8Ch) or length16 (others).
+   A count of 5 marks the header complete, whatever its size on the wire. */
+static void transfer_header(twodfx_emu *d, uint8_t value) {
+  unsigned needed = d->opcode == 0x89 || d->opcode == 0x8b ? 3u :
+                    d->opcode == 0x8a || d->opcode == 0x8c ? 4u : 5u;
+  d->upload_header[d->upload_header_n++] = value;
+  if (d->upload_header_n >= 3) d->upload_addr = addr23(d->upload_header);
+  if (d->upload_header_n < needed) return;
+  if (needed == 3) d->upload_remain = 1;
+  else if (needed == 4) d->upload_remain = d->upload_header[3] ? d->upload_header[3] : 256u;
+  else {
+    d->upload_remain = (uint32_t)d->upload_header[3] | ((uint32_t)d->upload_header[4] << 8);
+    if (!d->upload_remain) d->upload_remain = 65536;
+  }
+  d->upload_header_n = 5;
+}
 void twodfx_emu_write_f9(twodfx_emu *d, uint8_t value) {
   if (!d || d->terminal) return;
   if (d->session == SESSION_UPLOAD) {
     if (d->upload_header_n < 5) {
-      d->upload_header[d->upload_header_n++] = value;
-      if (d->upload_header_n == 5) {
-        d->upload_addr = addr23(d->upload_header);
-        d->upload_remain = (uint32_t)d->upload_header[3] | ((uint32_t)d->upload_header[4] << 8);
-        if (!d->upload_remain) d->upload_remain = 65536;
-      }
+      transfer_header(d, value);
     } else if (d->upload_remain) {
       d->ram[d->upload_addr & (TWODFX_EMU_RESOURCE_BYTES-1)] = source_to_internal(value, d->upload_convert);
       d->upload_addr++;
       if (!--d->upload_remain) clear_sessions(d);
     }
     return;
+  }
+  if (d->session == SESSION_RRAM_READ) {
+    if (d->upload_header_n < 5) transfer_header(d, value);
+    return; /* extra bytes are ignored until the last data byte is read */
   }
   if (d->session == SESSION_UNZX) {
     if (d->param_n < 6) d->params[d->param_n++] = value;
@@ -580,9 +599,12 @@ int twodfx_emu_egg_input_overflow(const twodfx_emu *d) {
 void twodfx_emu_egg_clear_input_overflow(twodfx_emu *d) {
   if(d)d->egg_overflow=0;
 }
-uint8_t twodfx_emu_read_f8(const twodfx_emu *d) {
+uint8_t twodfx_emu_peek_f8(const twodfx_emu *d) {
   uint8_t status = 0xff;
   if (!d) return 0xff;
+  /* First data byte is prepared as soon as the address is complete. */
+  if (d->session == SESSION_RRAM_READ && d->upload_header_n >= 3)
+    return d->ram[d->upload_addr & (TWODFX_EMU_RESOURCE_BYTES-1)];
   if (d->awake) status &= (uint8_t)~(1u << 6);
   status &= (uint8_t)~((uint8_t)(d->raster_pending & 15u) << 1);
   /* Sticky queue overflow shares active-low STATUS5 with render overrun.
@@ -591,10 +613,20 @@ uint8_t twodfx_emu_read_f8(const twodfx_emu *d) {
   if (d->collision_reported) status &= (uint8_t)~0x80u;
   return status;
 }
+uint8_t twodfx_emu_read_f8(twodfx_emu *d) {
+  uint8_t value = twodfx_emu_peek_f8(d);
+  /* upload_remain is nonzero only once the complete header has arrived. */
+  if (d && d->session == SESSION_RRAM_READ && d->upload_remain) {
+    d->upload_addr++;
+    if (!--d->upload_remain) clear_sessions(d);
+  }
+  return value;
+}
 void twodfx_emu_hsync(twodfx_emu *d, uint16_t y) {
   unsigned i;
   if (!d || !d->awake || d->terminal) return;
   service_resource_jobs(d);
+  if (d->session == SESSION_RRAM_READ) return; /* discard new raster events */
   for (i = 0; i < 4; i++) if (d->raster_lines[i] && d->raster_lines[i] == y)
     d->raster_pending |= (uint8_t)(1u << i);
 }
@@ -722,7 +754,7 @@ static void replay_2d(twodfx_emu *d,twodfx_raster *r,unsigned layer) {
         else if(e->opcode==0x66)
           gfx2d_draw_rect_raw(r,px,py,w,h,stroke,fg,bg);
         else if (e->opcode==0x6a || e->opcode==0x6b)
-          raster_ext_ellipse(r,px,py,w,h,stroke,fg,bg,e->opcode==0x6b,ox+raw_origin_x,oy+raw_origin_y,raw_origin_x,raw_origin_y);
+          raster_ext_ellipse(r,px,py,w,h,stroke,fg,bg,e->opcode==0x6b);
         break;
       case 0x68: case 0x69: case 0x6c: case 0x6d:
       case 0x70: case 0x72: case 0x73:
@@ -746,7 +778,7 @@ static void replay_2d(twodfx_emu *d,twodfx_raster *r,unsigned layer) {
         if(e->opcode==0x68 || e->opcode==0x69)
           raster_ext_round(r,px,py,w,h,p[5],p[6],stroke,fg,bg,e->opcode==0x69);
         else if(e->opcode==0x6c || e->opcode==0x6d)
-          raster_ext_arc_pie(r,px,py,w,h,p[5],p[6],stroke,fg,e->opcode==0x6d,ox+raw_origin_x,oy+raw_origin_y,raw_origin_x,raw_origin_y);
+          raster_ext_arc_pie(r,px,py,w,h,p[5],p[6],stroke,fg,e->opcode==0x6d);
         else if(e->opcode==0x72)
           raster_ext_pattern_fill(d,r,px+raw_origin_x,py+raw_origin_y,w,h,(p[5]&63)|(p[0]&192),p[6],
                            raw_origin_x,raw_origin_y);
@@ -958,7 +990,7 @@ static void render_frame(twodfx_emu *d) {
     d->overrun_phase=(uint8_t)((colour+1u)&15u);
     twodfx_raster_clip(&r,0,0,(int)width-1,(int)height-1);
     twodfx_raster_fill_rect(&r,x,y,x+39,y+129,colour);
-    raster_ext_ellipse(&r,x,y+150,40,20,1,colour,colour,1,0,0,0,0);
+    gfx2d_fill_ellipse_raw(&r,x,y+150,40,20,colour); /* box, not centre/radii */
   }
 }
 #include "twodfx_public_api_adapter.inc"
@@ -977,7 +1009,7 @@ void twodfx_emu_vsync(twodfx_emu *d) {
     d->overrun_pending=d->overrun_phase=d->overrun_visual=0;
     pointer_reset(d,1);d->logo_visible=0;d->transparent=0;d->render_enabled=1;
     egg_api_bind(d);
-    twodfx_firmware_page_build_shadow_scene("1.1.4");
+    twodfx_firmware_page_build_shadow_scene(TWODFX_EMU_VERSION);
     egg_api_bind(NULL);
     memcpy(d->active_spt,d->shadow_spt,sizeof d->active_spt);
     memcpy(d->active_2dpt,d->shadow_2dpt,sizeof d->active_2dpt);
@@ -1030,7 +1062,10 @@ void twodfx_emu_vsync(twodfx_emu *d) {
   }
   /* Rendering redraw is frame-latched; no 2dfx render-duration simulation. */
 }
-int twodfx_emu_irq_asserted(const twodfx_emu *d) { return d && d->raster_pending != 0; }
+int twodfx_emu_irq_asserted(const twodfx_emu *d) {
+  /* Suppressed, not acknowledged, from read opcode to last data byte. */
+  return d && d->raster_pending != 0 && d->session != SESSION_RRAM_READ;
+}
 uint8_t twodfx_emu_raster_pending(const twodfx_emu *d) { return d ? d->raster_pending : 0; }
 unsigned twodfx_emu_framebuffer_width(const twodfx_emu *d) {
   return d && d->machine == TWODFX_EMU_TVC ? TWODFX_EMU_TVC_VIDEO_W : TWODFX_EMU_VIDEO_W_MAX;

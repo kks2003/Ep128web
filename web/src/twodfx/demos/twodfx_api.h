@@ -594,15 +594,14 @@ void twodfx_define_font(uint8_t font,
  *     Address of the first packed byte. Only bits 22..0 are used.
  *
  * @param width
- *     Source width in pixels, 0..1023. Odd width is rounded down to the
- *     previous even value.
+ *     Source width in pixels, 0..1023. Odd widths are exact.
  *
  * @param height
  *     Source height in pixels, 0..511.
  *
  * Rows are consecutive without padding or separate stride; row length is
- * effective_even_width / 2 bytes. Pixel X=0 is in the low nibble and X=1 in
- * the high nibble. Zero effective width or zero height invalidates the
+ * (width+1) / 2 bytes. Pixel X=0 is in the low nibble and X=1 in
+ * the high nibble. Zero width or zero height invalidates the
  * descriptor. The source bytes must already exist in RRAM.
  */
 void twodfx_define_bitmap(uint8_t bitmap,

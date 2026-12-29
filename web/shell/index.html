@@ -377,6 +377,7 @@
         <label class="slot" title="A TVC256k++ kártya firmware-verziója. A 0.25 javítja a 0.24 hibáit (fájl vége, hozzáfűzés, írás a PSRAM meghajtóra, görgetés, SID reset…); a régebbi programok kipróbálásához a 0.24 is választható. Váltáskor a gép újraindul.">TVC256k++ firmware <select id="card256-fw">
           <option value="25">0.25 (legújabb)</option><option value="24">0.24</option></select></label>
         <label class="slot check" title="A TVC256k++ beépített függvényei a kártya másik magján, késve futnak le: a programnak meg kell várnia, amíg a $C0 (vagy $C6) regiszter 255-öt ad. Bekapcsolva az emulátor is így működik (becsült futási időkkel), és szól, ha egy program nem vár. Kikapcsolva minden függvény azonnal lefut."><input type="checkbox" id="card256-timing"> TVC256k++: valósághű függvényidők</label>
+        <label class="slot" title="A 2dfx kártya SID hangchipje TVC-n (FCh: regiszterválasztó, FDh: adat; az ep128emu reSID emulációja, 1 MHz). Csak akkor működik, ha a 2dfx kártya valamelyik portban van.">2dfx SID <select id="fx-sid"><option value="0">MOS 6581</option><option value="1">MOS 8580</option></select></label>
         <label class="slot check" title="A GameCard valódi EPROM-ja (github.com/dikdom/TVC-GameCard, MIT): bekapcsoláskor menü a kártya 4 játékával (BattleField, Bomberman, Rasterrunner, TVC4Snake; 1–4: indítás, ESC: tovább a BASIC-be). Kikapcsolva a kártya csak a hangchipet és a két joystickot adja. Váltáskor a gép újraindul."><input type="checkbox" id="gamecard-rom"> GameCard: menü és játékok (valódi ROM)</label>
         <button id="tvc-slots-apply" title="A kártyák betöltése és hideg újraindítás">Portok betöltése, újraindítás</button>
         <button id="tvc-slots-default" title="FILE:, VT-DOS, GameCard, üres (betöltés a gombbal)">Alapbeállítás</button>
@@ -394,7 +395,7 @@
             <button id="cart-eject">Kiadás</button>
           </div>
           <div class="slot" id="fx-group">
-            <label title="2dfx grafikus kártya (F8h/F9h portok), Enterprise-on és TVC-n"><input type="checkbox" id="fx-on"> <b>2dfx</b> grafikus kártya</label>
+            <label title="2dfx grafikus kártya (F8h/F9h portok). TVC-n a Bővítőportok között választható."><input type="checkbox" id="fx-on"> <b>2dfx</b> grafikus kártya</label>
             <span id="fx-note" class="name"></span>
           </div>
       </div>

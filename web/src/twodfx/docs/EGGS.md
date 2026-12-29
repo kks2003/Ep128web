@@ -1,6 +1,6 @@
 # Built-in demonstrations
 
-The emulator includes all 22 demos in the 2dfx 1.1.4 command set. This is the
+The emulator includes all 22 demos in the 2dfx 1.2.2 command set, unchanged from 1.1.4. This is the
 complete catalogue, including platform restrictions and interactive controls.
 Guest-command layouts are in [COMMAND_REFERENCE.md](COMMAND_REFERENCE.md).
 
