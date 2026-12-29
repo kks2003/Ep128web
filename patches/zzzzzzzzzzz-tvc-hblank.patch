@@ -1,0 +1,17 @@
+--- a/src/tvcvideo.cpp
++++ b/src/tvcvideo.cpp
+@@ -297,8 +297,13 @@
+       paperEndPos = -1;
+     }
+     videoDelayBuf[0] = videoDelayBuf[1];
++    // Ep128web: only the vertical blanking is black. A line that a change
++    // of R2 makes shorter (e.g. BORDERLINES) moved the line sync into the
++    // visible picture, which showed there as a black character; on a real
++    // TVC (and in FreeTVC 1.3.4 and WinTVC 1.4.2) the border colour stays
++    // there
+     (reinterpret_cast<unsigned char *>(&(videoDelayBuf[0])))[0] =
+-        crtcHSyncCnt | vSyncCnt;
++        vSyncCnt;
+     bool    displayEnabled = crtc.getDisplayEnabled();
+     (reinterpret_cast<unsigned char *>(&(videoDelayBuf[0])))[5] =
+         uint8_t(displayEnabled);
