@@ -329,6 +329,7 @@
           <option value="32">32 MB</option><option value="64">64 MB</option>
           <option value="128">128 MB</option><option value="256">256 MB</option></select></label>
         <span class="name" id="usb-space"></span>
+        <button id="usb-retry" hidden title="Újra megpróbálja, ami nem fért fel (például a linkről megnyitott programot), és elindítja"></button>
         <div id="usb-browser">
           <div id="usb-path"></div>
           <ul id="usb-list"></ul>
@@ -350,6 +351,7 @@
           <option value="32">32 MB</option><option value="64">64 MB</option>
           <option value="128">128 MB</option><option value="256">256 MB</option><option value="512">512 MB</option></select></label>
         <span class="name" id="sd-space"></span>
+        <button id="sd-retry" hidden title="Újra megpróbálja, ami nem fért fel (például a linkről megnyitott programot), és elindítja"></button>
         <div id="sd-browser">
           <div id="sd-path"></div>
           <ul id="sd-list"></ul>
@@ -654,7 +656,7 @@
   <dialog id="alert-dlg">
     <div class="dm-head"><b id="alert-title">Figyelem</b><button id="alert-close" title="Bezárás">✕</button></div>
     <p id="alert-text"></p>
-    <div class="alert-btns"><button id="alert-open" hidden></button><button id="alert-ok">OK</button></div>
+    <div class="alert-btns"><button id="alert-extra" hidden></button><button id="alert-open" hidden></button><button id="alert-ok">OK</button></div>
   </dialog>
 
   <dialog id="epcfg-dlg">

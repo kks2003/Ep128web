@@ -677,7 +677,11 @@ a PSRAM drive megszűnik, a flash drive útvonala visszaáll a gyökérre.
   letölthetők és törölhetők. A tartalom a böngészőben megmarad (újratöltés után is), a TVC
   programjai által írt fájlokkal együtt. Bedugott pendrive-nál bootoláskor ez lesz az aktív
   meghajtó, a képre húzott programok is erre kerülnek, és a launcher „Load dir to PSRAM”
-  (L) parancsa is működik a rajta lévő mappákkal;
+  (L) parancsa is működik a rajta lévő mappákkal. Ha egy (például linkről megnyitott) program
+  nem fér fel, az emulátor semmit nem töröl a pendrive-ról: a „Megtelt a pendrive” ablak
+  „Nagyobb (… MB) és újra” gombja a következő méretre formázza (a fájlok visszakerülnek), és
+  elindítja a programot; ha inkább törölnél róla, a panel „▶ Újra” gombja utána indítja el
+  (ugyanígy az SD kártyánál);
 - **DSK drive**: a firmware FatFS-kódja (`tvc-fatfs.c`) fut, így a pendrive-on, a PSRAM- vagy
   a flash drive-on lévő `.dsk` képek csatolhatók (`MDSK`, `UMDSK`), és a 3-as meghajtóként
   használhatók. A flash drive az emulátorban csak olvasható, ezért az ott lévő képre írni nem

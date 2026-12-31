@@ -3,6 +3,12 @@
 // rows are whole HTML blocks (data-i18n-html="name" in index.html).
 // A text missing here stays Hungarian.
 window.EP_I18N_STRINGS = [
+  ["Nagyobb ({0} MB) és újra", "Bigger ({0} MB) and retry", "Größer ({0} MB) und erneut", "Більший ({0} МБ) і повторити"],
+  ["Nagyobb ({0} MB)", "Bigger ({0} MB)", "Größer ({0} MB)", "Більший ({0} МБ)"],
+  ["A pendrive mérete: {0} MB, a fájlok megmaradtak", "Pendrive size: {0} MB, the files were kept", "Größe des USB-Sticks: {0} MB, die Dateien sind erhalten", "Розмір флешки: {0} МБ, файли збережено"],
+  ["Az SD kártya mérete: {0} MB, a fájlok megmaradtak", "SD card size: {0} MB, the files were kept", "Größe der SD-Karte: {0} MB, die Dateien sind erhalten", "Розмір SD-картки: {0} МБ, файли збережено"],
+  ["▶ Újra: {0}", "▶ Retry: {0}", "▶ Erneut: {0}", "▶ Повторити: {0}"],
+  ["Újra megpróbálja, ami nem fért fel (például a linkről megnyitott programot), és elindítja", "Tries again what did not fit (e.g. the program opened from a link) and starts it", "Versucht erneut, was nicht passte (z. B. das über einen Link geöffnete Programm), und startet es", "Повторює спробу з тим, що не вмістилося (наприклад, програмою, відкритою за посиланням), і запускає її"],
   ["A 2dfx kártya SID hangchipje TVC-n (FCh: regiszterválasztó, FDh: adat; az ep128emu reSID emulációja, 1 MHz). Csak akkor működik, ha a 2dfx kártya valamelyik portban van.", "The 2dfx card's SID sound chip on the TVC (FCh: register select, FDh: data; ep128emu's reSID emulation, 1 MHz). It works only when the 2dfx card is in one of the ports.", "Der SID-Soundchip der 2dfx-Karte am TVC (FCh: Registerauswahl, FDh: Daten; die reSID-Emulation von ep128emu, 1 MHz). Er funktioniert nur, wenn die 2dfx-Karte in einem der Ports steckt.", "Звуковий чип SID картки 2dfx на TVC (FCh: вибір регістра, FDh: дані; емуляція reSID з ep128emu, 1 МГц). Працює лише тоді, коли картка 2dfx стоїть в одному з портів."],
   ["2dfx (grafika + SID)", "2dfx (graphics + SID)", "2dfx (Grafik + SID)", "2dfx (графіка + SID)"],
   ["A 2dfx és a TVC256k++ nem lehet egyszerre a gépben: valódi TVC-n a két kártya együtt tönkreteheti a gépet.", "The 2dfx and the TVC256k++ cannot be in the machine together: on a real TVC the two cards together can destroy the machine.", "2dfx und TVC256k++ dürfen nicht gleichzeitig im Rechner sein: Auf einem echten TVC können die beiden Karten zusammen den Rechner zerstören.", "2dfx і TVC256k++ не можуть бути в машині одночасно: на справжньому TVC ці дві карти разом можуть зруйнувати машину."],
