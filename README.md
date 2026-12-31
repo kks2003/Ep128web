@@ -231,14 +231,16 @@ játékokat a tvc.homeserver.hu programoldalai.
 `m=` megadásakor (a „🔗 Link” gomb mindig beleteszi) a link gépe és kártyái
 maradnak, a katalógus nem választ helyettük másikat.
 Az `ar=1` a link TVC-s programját akkor is elindítja, ha a megnyitónál ki van
-kapcsolva az „Automatikus indítás (TVC)” (`ar=0`: nem kényszeríti); csak a
-link programjára vonatkozik, a beállítást nem írja át. A „🔗 Link” TVC-s
+kapcsolva az „Automatikus indítás (TVC)” (`ar=0`: nem kényszeríti); lemezképnél
+`start=` nélkül a „TVC lemez ráhúzásakor” beállítás (pl. DIR) helyett `LOAD "*"`,
+majd `RUN` következik. Csak a link programjára vonatkozik, a beállítást nem írja át. A „🔗 Link” TVC-s
 programnál mindig `ar=1`-et tesz bele.
 A Katalógus (galéria) kártyáin a „Betöltés” melletti 🔗 gomb betöltés nélkül
 másol linket: egy ablakban választható az indítófájl (ha a ZIP-ben több program
-van), a gép, a négy bővítőport kártyája (a 2dfx és a TVC256k++ itt sem lehet
+van, vagy a ZIP lemezképén lévő `.CAS` programok közül), a gép, a négy bővítőport kártyája (a 2dfx és a TVC256k++ itt sem lehet
 együtt) és az automatikus indítás; alapból azt kínálja, amit a katalógus maga
-választana.
+választana. Lemezen lévő program választásakor VT-DOS kártyás 64k+-ra vált (a
+VT-DOS cartridge a lemez COMMAND.COM-ját indítaná, nem a BASIC-et).
 
 ### Beállítások exportálása / importálása
 
