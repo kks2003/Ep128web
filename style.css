@@ -385,6 +385,9 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
   margin-top: auto;
   width: 100%;
 }
+.catalog-btns { margin-top: auto; display: flex; gap: 6px; }
+.catalog-btns button { margin-top: 0; }
+.catalog-btns button.catalog-link { width: auto; flex: none; padding-left: 10px; padding-right: 10px; }
 .catalog-empty {
   padding: 12px;
   border: 1px dashed var(--border);
@@ -756,3 +759,31 @@ body.fs-fill #play:fullscreen #screen-wrap {
   border-radius: 4px;
   font-size: 0.92em;
 }
+
+#catlink-dlg {
+  width: min(560px, 94vw); padding: 12px 16px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+}
+#catlink-dlg::backdrop { background: rgba(0, 0, 0, 0.5); }
+#catlink-dlg .dm-head { display: flex; align-items: center; gap: 8px; }
+#catlink-dlg .dm-head b { flex: 1; font-size: 15px; }
+#catlink-dlg .epcfg-note { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+#catlink-dlg .epcfg-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+#catlink-dlg .epcfg-grid select { min-width: 0; min-height: 28px; }
+#catlink-dlg .epcfg-grid label.check { display: inline-flex; align-items: center; gap: 6px; }
+#catlink-dlg .alert-btns { display: flex; justify-content: flex-end; gap: 8px; }
+#catlink-dlg .catlink-err { color: #d32f2f; font-size: 13px; min-height: 1em; margin: 8px 0; }
+@media (max-width: 480px) { #catlink-dlg .epcfg-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- the link parameters window --- */
+#linkhelp {
+  width: min(780px, 94vw); max-height: 88vh; overflow: auto; padding: 12px 16px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+}
+#linkhelp::backdrop { background: rgba(0, 0, 0, 0.5); }
+#linkhelp .dm-head { position: sticky; top: -12px; background: var(--panel); padding: 4px 0; display: flex; align-items: center; gap: 8px; }
+#linkhelp .dm-head b { flex: 1; font-size: 15px; }
+#linkhelp p { line-height: 1.45; overflow-wrap: anywhere; }
+#linkhelp table.keys { border-collapse: collapse; font-size: 13px; }
+#linkhelp table.keys td { padding: 3px 12px 3px 0; vertical-align: top; }
+#linkhelp table.keys td:first-child { white-space: nowrap; }
