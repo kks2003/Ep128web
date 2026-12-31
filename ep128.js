@@ -856,6 +856,19 @@
     if (failed.length) warnFull(false, failed);
   }
 
+  // formats the pendrive to a new size; its files are put back
+  function resizeUsb(size) {
+    if (usbPlugged) {
+      saveUsb();
+      api.cardUsb(0);
+      usbPlugged = false;
+    }
+    usbSize = size;
+    try { localStorage.setItem('ep128web.usbSize', String(usbSize)); } catch (e) { }
+    if ($('usb-size')) $('usb-size').value = String(size);
+    applyTvcUsb();
+  }
+
   function usbPutBytes(path, bytes) {
     try { M.FS.mkdir('/tmp'); } catch (e) { }
     M.FS.writeFile('/tmp/usbput', bytes);
@@ -1035,9 +1048,7 @@
         api.cardUsb(0);
         usbPlugged = false;
       }
-      usbSize = size;
-      try { localStorage.setItem('ep128web.usbSize', String(usbSize)); } catch (e) { }
-      applyTvcUsb();
+      resizeUsb(size);
     };
     $('usb-add').onclick = () => $('usb-file').click();
     $('usb-clear').onclick = clearUsb;
@@ -1136,6 +1147,19 @@
       else if (!sdPutBytes(e.p, e.b)) failed.push(e.p);
     }
     if (failed.length) warnFull(true, failed);
+  }
+
+  // formats the SD card to a new size; its files are put back
+  function resizeSd(size) {
+    if (sdIn) {
+      saveSd();
+      api.sdInsert(0);
+      sdIn = false;
+    }
+    sdSize = size;
+    try { localStorage.setItem('ep128web.sdSize', String(sdSize)); } catch (e) { }
+    if ($('sd-size')) $('sd-size').value = String(size);
+    applySd();
   }
 
   function sdPutBytes(path, bytes) {
@@ -1278,6 +1302,8 @@
   // dropped with it go to the root of the SD card, LOAD runs through the card
   function startProgramOnNanoSd(name) {
     let base = name.replace(/\.cas$/i, '');
+    const retry = () => startProgramOnNanoSd(name);
+    setRetry(true, null);
     const files = lastStoredFiles.includes(name) ? casFirstNames(lastStoredFiles) : [name];
     if (!ensureSd()) { setMessage(T('Az SD kártya nem tehető be'), true); return; }
     if (!/^[A-Za-z0-9_\-]{1,8}$/.test(base)) {
@@ -1291,11 +1317,11 @@
     saveSd();
     renderSd();
     if (failed.includes(name) || failed.includes(base + '.cas')) {
-      warnFull(true, failed);
+      warnFull(true, failed, retry);
       return;
     }
     if (failed.length) {
-      warnFull(true, failed);
+      warnFull(true, failed, retry);
       startAutostart('load "' + base + '"\n', () => setMessage(fullWarning(true, failed), true), false,
                      tvcRedirectFor(SLOT_NANOSD), () => api.sdChdir(''));
       return;
@@ -1309,7 +1335,7 @@
     const failed = names.filter((f) => !sdPutBytes(f, M.FS.readFile('/files/' + f)));
     saveSd();
     renderSd();
-    if (failed.length) warnFull(true, failed);
+    if (failed.length) warnFull(true, failed, () => putFilesOnSd(names));
     else setMessage(T('Az SD kártyára került: ') + names.join(', '));
   }
 
@@ -1346,9 +1372,7 @@
         api.sdInsert(0);
         sdIn = false;
       }
-      sdSize = size;
-      try { localStorage.setItem('ep128web.sdSize', String(sdSize)); } catch (e) { }
-      applySd();
+      resizeSd(size);
     };
     $('sd-add').onclick = () => $('sd-file').click();
     $('sd-clear').onclick = clearSd;
@@ -3218,13 +3242,14 @@ registerProcessor('ep-output', EPOutput);
     const failed = names.filter((f) => !usbPutBytes(f, M.FS.readFile('/files/' + f)));
     saveUsb();
     renderUsb();
-    if (failed.length) warnFull(false, failed);
+    if (failed.length) warnFull(false, failed, () => putFilesOnCard(names));
     else setMessage(T('A TVC256k++ pendrive-jára került: ') + names.join(', '));
   }
 
   // a warning in a window that stays until it is closed; openLabel / onOpen:
   // an extra button (e.g. to the pendrive's files)
-  function showAlert(title, text, openLabel, onOpen) {
+  // extraLabel / onExtra: a second extra button
+  function showAlert(title, text, openLabel, onOpen, extraLabel, onExtra) {
     const dlg = $('alert-dlg');
     if (!dlg) { setMessage(text, true); return; }
     $('alert-title').textContent = title;
@@ -3233,6 +3258,12 @@ registerProcessor('ep-output', EPOutput);
     open.hidden = !openLabel;
     open.textContent = openLabel || '';
     open.onclick = () => { dlg.close(); if (onOpen) onOpen(); };
+    const extra = $('alert-extra');
+    if (extra) {
+      extra.hidden = !extraLabel;
+      extra.textContent = extraLabel || '';
+      extra.onclick = () => { dlg.close(); if (onExtra) onExtra(); };
+    }
     $('alert-ok').onclick = () => dlg.close();
     $('alert-close').onclick = () => dlg.close();
     if (!dlg.open) dlg.showModal();
@@ -3241,17 +3272,51 @@ registerProcessor('ep-output', EPOutput);
   // the warning of a full pendrive / SD card: in a window and the status line
   // at most 1 MB free: full for the files that did not fit
   const mediaFull = (sd) => (sd ? api.sdInfo(1) : api.usbInfo(1)) < 1024;
-  function warnFull(sd, failed) {
+  // retry: what to do again once there is room (start the program again);
+  // the window offers a bigger card (formatted again, the files kept), and
+  // the Újra button of the card's group retries after files were deleted.
+  // Nothing is ever deleted from the card without the user.
+  function warnFull(sd, failed, retry) {
     const text = fullWarning(sd, failed);
     setMessage(text, true);
     const title = !mediaFull(sd) ? T('Nem sikerült felrakni') : sd ? T('Megtelt az SD kártya') : T('Megtelt a pendrive');
+    if (retry) setRetry(sd, retry, failed[0]);
+    const next = (mediaFull(sd) || tooBig(sd, failed)) ? nextMediaSize(sd) : 0;
     showAlert(title, text,
               sd ? T('SD kártya megnyitása') : T('Pendrive megnyitása'), () => {
                 const tab = document.querySelector('#panel .tabs button[data-tab="disk"]');
                 if (tab) tab.click();
                 const g = $(sd ? 'sd-group' : 'usb-group');
                 if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' });
+              },
+              next ? F(retry ? 'Nagyobb ({0} MB) és újra' : 'Nagyobb ({0} MB)', next) : null, () => {
+                if (sd) resizeSd(next); else resizeUsb(next);
+                setMessage(F(sd ? 'Az SD kártya mérete: {0} MB, a fájlok megmaradtak' : 'A pendrive mérete: {0} MB, a fájlok megmaradtak', next));
+                if (retry) { setRetry(sd, null); retry(); }
               });
+  }
+
+  // a file in /files that did not fit is bigger than the free space
+  function tooBig(sd, failed) {
+    const free = (sd ? api.sdInfo(1) : api.usbInfo(1)) * 1024;
+    return failed.some((f) => { try { return M.FS.stat('/files/' + f).size > free; } catch (e) { return false; } });
+  }
+
+  // the next size of the card's Méret list (0: it is the biggest)
+  function nextMediaSize(sd) {
+    const cur = sd ? sdSize : usbSize;
+    const sizes = Array.from($(sd ? 'sd-size' : 'usb-size').options).map((o) => Number(o.value)).sort((a, b) => a - b);
+    return sizes.find((v) => v > cur) || 0;
+  }
+
+  // the Újra button of the pendrive / SD card group: shown while something
+  // did not fit; fn null hides it
+  function setRetry(sd, fn, name) {
+    const b = $(sd ? 'sd-retry' : 'usb-retry');
+    if (!b) return;
+    b.hidden = !fn;
+    b.textContent = fn ? F('▶ Újra: {0}', name || '') : '';
+    b.onclick = fn ? () => { setRetry(sd, null); fn(); } : null;
   }
 
   // the warning when the pendrive (or the NanoSD card's SD card) is full:
@@ -3277,6 +3342,8 @@ registerProcessor('ep-output', EPOutput);
   // sees the card (its drives, functions, graphics) like on the real machine
   function startProgramOnCard(name) {
     let base = name.replace(/\.cas$/i, '');
+    const retry = () => startProgramOnCard(name);
+    setRetry(false, null);
     let files = lastStoredFiles.includes(name) ? casFirstNames(lastStoredFiles) : [name];
     if (!isTypable(base, 1)) {
       base = sanitizeName(base).replace(/\./g, '-') || 'program';
@@ -3297,13 +3364,13 @@ registerProcessor('ep-output', EPOutput);
       renderUsb();
       if (failed.includes(name) || failed.includes(base + '.cas')) {
         // without the program itself LOAD would find an old copy, or nothing
-        warnFull(false, failed);
+        warnFull(false, failed, retry);
         return;
       }
       // the warning stays after the start (the autostart's messages would hide it)
       startAutostart('load "' + base + '"\n', failed.length ? () => setMessage(fullWarning(false, failed), true) : null,
                      false, tvcRedirectFor(SLOT_CARD256), () => api.cardSelectDrive(0));
-      if (failed.length) warnFull(false, failed);
+      if (failed.length) warnFull(false, failed, retry);
       return;
     }
     const prepare = () => {
