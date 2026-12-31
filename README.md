@@ -228,6 +228,17 @@ programjai közül tölti be; a cím jelölői ((64k+), (DOS), (UPM), (256k++),
 (2dfx)) választják ki a gépet és a kártyákat, gép nélkül megadva pedig TVC-n
 indul akkor is, ha legutóbb Enterprise volt kiválasztva. Így indítják a
 játékokat a tvc.homeserver.hu programoldalai.
+`m=` megadásakor (a „🔗 Link” gomb mindig beleteszi) a link gépe és kártyái
+maradnak, a katalógus nem választ helyettük másikat.
+Az `ar=1` a link TVC-s programját akkor is elindítja, ha a megnyitónál ki van
+kapcsolva az „Automatikus indítás (TVC)” (`ar=0`: nem kényszeríti); csak a
+link programjára vonatkozik, a beállítást nem írja át. A „🔗 Link” TVC-s
+programnál mindig `ar=1`-et tesz bele.
+A Katalógus (galéria) kártyáin a „Betöltés” melletti 🔗 gomb betöltés nélkül
+másol linket: egy ablakban választható az indítófájl (ha a ZIP-ben több program
+van), a gép, a négy bővítőport kártyája (a 2dfx és a TVC256k++ itt sem lehet
+együtt) és az automatikus indítás; alapból azt kínálja, amit a katalógus maga
+választana.
 
 ### Beállítások exportálása / importálása
 

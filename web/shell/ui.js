@@ -58,6 +58,8 @@
         $('panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       } else if (act === 'help') {
         $('help').showModal();
+      } else if (act === 'linkhelp') {
+        $('linkhelp').showModal();
       } else {
         const el = $(act);
         if (el) el.click();
@@ -166,5 +168,7 @@
 
   // --- the help window ---
   $('help-close').addEventListener('click', () => $('help').close());
+  $('linkhelp-close').addEventListener('click', () => $('linkhelp').close());
+  $('linkhelp').addEventListener('click', (e) => { if (e.target === $('linkhelp')) $('linkhelp').close(); });
   $('help').addEventListener('click', (e) => { if (e.target === $('help')) $('help').close(); });
 })();

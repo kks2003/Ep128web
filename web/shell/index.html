@@ -120,6 +120,7 @@
     </div></div>
     <div class="menu"><button class="menu-btn">Súgó</button><div class="drop">
       <button data-act="help">Súgó és billentyűk</button>
+      <button data-act="linkhelp">Link paraméterek</button>
       <a class="item" href="https://github.com/kks2003/Ep128web" target="_blank" rel="noopener">Ep128web a GitHubon</a>
       <a class="item" href="https://github.com/istvan-v/ep128emu" target="_blank" rel="noopener">ep128emu (Varga István)</a>
       <hr>
@@ -659,6 +660,22 @@
     <div class="alert-btns"><button id="alert-extra" hidden></button><button id="alert-open" hidden></button><button id="alert-ok">OK</button></div>
   </dialog>
 
+  <dialog id="catlink-dlg">
+    <div class="dm-head"><b>Link: <span id="catlink-title"></span></b><button id="catlink-close" title="Bezárás">✕</button></div>
+    <p class="epcfg-note">A link megnyitásakor ez a program töltődik be, ezen a gépen, ezekkel a kártyákkal (a megnyitó beállításai helyett).</p>
+    <div class="epcfg-grid">
+      <label for="catlink-prog" id="catlink-prog-label" hidden>Indítófájl</label><span id="catlink-prog-row" hidden><select id="catlink-prog"></select></span>
+      <label for="catlink-machine">Gép</label><select id="catlink-machine"></select>
+      <label for="catlink-s0">0. bővítőport</label><select id="catlink-s0"></select>
+      <label for="catlink-s1">1. bővítőport</label><select id="catlink-s1"></select>
+      <label for="catlink-s2">2. bővítőport</label><select id="catlink-s2"></select>
+      <label for="catlink-s3">3. bővítőport</label><select id="catlink-s3"></select>
+      <span></span><label class="check" title="A program akkor is elindul, ha a megnyitónál ki van kapcsolva az Automatikus indítás (TVC)"><input type="checkbox" id="catlink-ar"> Automatikus indítás (felülbírálja a megnyitó beállítását)</label>
+    </div>
+    <p class="catlink-err" id="catlink-err"></p>
+    <div class="alert-btns"><button id="catlink-cancel">Mégse</button><button id="catlink-copy">Link másolása</button></div>
+  </dialog>
+
   <dialog id="epcfg-dlg">
     <div class="dm-head"><b>Enterprise összeállítása</b><button id="epcfg-close" title="Bezárás">✕</button></div>
     <p class="epcfg-note">Az asztali ep128emu Enterprise-konfigurációi. Csak a létező összeállítások választhatók; a FILE: eszköz mindegyikben benne van.</p>
@@ -672,6 +689,29 @@
     </div>
     <p class="epcfg-info">ep128emu: <code id="epcfg-cfg"></code><br><span id="epcfg-roms"></span></p>
     <div class="alert-btns"><button id="epcfg-cancel">Mégse</button><button id="epcfg-start">Indítás</button></div>
+  </dialog>
+
+  <dialog id="linkhelp">
+    <div class="dm-head"><b>Link paraméterek</b><button id="linkhelp-close" title="Bezárás">✕</button></div>
+    <div data-i18n-html="linkparams">
+<p>A link a <code>#</code> utáni részben, <code>&amp;</code>-del elválasztva kaphat paramétereket. A „🔗 Link” gomb és a Katalógus kártyáinak 🔗 gombja ilyen linket másol; kézzel is írható.</p>
+<table class="keys">
+<tr><td><code>m=</code></td><td>A gép. TVC: <code>tvc64p-22</code> (64k+, BASIC 2.2), <code>tvc64-12</code>, <code>tvc32-12</code>, <code>tvc64p-22-vtdoscart</code> (VT-DOS cartridge), <code>tvc64p-12-upm</code> (UPM cartridge); Enterprise: pl. <code>ep128uk-exdos</code>, <code>ep640uk</code>, <code>ep2048uk</code>.</td></tr>
+<tr><td><code>s=</code></td><td>TVC: a négy bővítőport kártyája, vesszővel: 0 üres, 1 VT-DOS, 2 FILE:, 3 GameCard, 4 Multichip, 5 TVC256k++, 6 UPM, 7 NanoSD, 8 2dfx. Pl. <code>s=2,1,5,0</code>. A 2dfx és a TVC256k++ nem lehet együtt.</td></tr>
+<tr><td><code>fx=1</code></td><td>Enterprise: a 2dfx kártya bekapcsolva (TVC-n a 2dfx az <code>s=</code>-ben van: 8).</td></tr>
+<tr><td><code>p=</code></td><td>A tvc.homeserver.hu katalógusának programja, a fájlneve: <code>p=fejtoro.zip</code>.</td></tr>
+<tr><td><code>t=</code></td><td>A katalógusprogram címe <code>m=</code> nélkül: a jelölői (64k+, DOS, UPM, 256k++, 2dfx) választják a gépet és a kártyákat.</td></tr>
+<tr><td><code>url=</code></td><td>Egy fájl (program, ZIP, lemezkép) címe; a szervernek engednie kell a letöltést más oldalról (CORS).</td></tr>
+<tr><td><code>n=</code></td><td>A letöltött fájl neve, ha a címből nem derül ki: <code>n=jatek.zip</code>.</td></tr>
+<tr><td><code>f=</code></td><td>Maga a fájl a linkben, tömörítve (a „🔗 Link” teszi bele kis programnál), <code>n=</code>-nel együtt.</td></tr>
+<tr><td><code>start=</code></td><td>Több programos ZIP-nél ezt indítja (kis- és nagybetű mindegy, a kiterjesztés elhagyható); lemezképnél a lemezen lévő programot tölti be és indítja el. CAS és WAV együtt: nem kérdez, a megnevezettet indítja.</td></tr>
+<tr><td><code>ar=1</code></td><td>TVC: a program akkor is elindul, ha a megnyitónál ki van kapcsolva az Automatikus indítás (<code>ar=0</code>: nem kényszeríti). Csak a link programjára vonatkozik.</td></tr>
+</table>
+<p>Példák:<br>
+<code>#m=tvc64p-22&amp;s=2,1,5,0&amp;p=fejtoro.zip&amp;ar=1</code><br>
+<code>#m=tvc64-12&amp;url=https://…/jatekok.zip&amp;start=JATEK.CAS&amp;ar=1</code><br>
+<code>#p=jatek.zip&amp;t=Játék neve (64k+)</code></p>
+    </div>
   </dialog>
 
   <dialog id="help">
