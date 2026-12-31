@@ -2603,7 +2603,12 @@ registerProcessor('ep-output', EPOutput);
       // what to do with it (Machine menu): the directory, LOAD "*" or nothing
       let act = 'dir';
       try { act = localStorage.getItem('ep128web.tvcDiskAction') || 'dir'; } catch (e) { }
-      if (act === 'none') {
+      // a link with ar=1 starts the disk's first program, whatever the setting
+      if (linkAutorun === true) {
+        setMessage(T('Lemez az A: meghajtóban – LOAD "*", RUN…') + moved + wrong);
+        startAutostart('load "*"\n', null, false, tvcRedirectFor(SLOT_VTDOS));
+        autoTask.then = 'run\n';
+      } else if (act === 'none') {
         setMessage(T('Lemez az A: meghajtóban') + moved + wrong);
       } else if (act === 'load') {
         setMessage(T('Lemez az A: meghajtóban – LOAD "*"…') + moved + wrong);
@@ -5392,18 +5397,46 @@ registerProcessor('ep-output', EPOutput);
     try {
       setMessage(T('Program letöltése…'));
       const bytes = new Uint8Array(await (await fetchCatalogBlob(item)).arrayBuffer());
-      let names = [], all = [];
+      let names = [], all = [], onDisk = [];
+      let entries = [];
       if (extOf(fileName) === 'zip' || (bytes[0] === 0x50 && bytes[1] === 0x4B)) {
-        all = (await unzip(bytes)).map((z) => (z.path || z.name).split('/').pop());
-        names = all.filter((n) => extOf(n) === 'cas');
-      } else if (extOf(fileName) === 'cas') names = [fileName];
+        entries = (await unzip(bytes)).map((z) => ({ name: (z.path || z.name).split('/').pop(), bytes: z.bytes }));
+      } else entries = [{ name: fileName, bytes }];
+      all = entries.map((e) => e.name);
+      names = all.filter((n) => extOf(n) === 'cas');
+      // the programs on the first disk image (start= loads and runs one of them)
+      const disk = entries.find((e) => fileKind(e) === 'disk');
+      if (disk) {
+        try {
+          await dmLib();
+          const d = dmOpenDisk(disk.bytes, disk.name);
+          const list = d.sys === 'DOS' ? d.disk.listCurrentDirectory().filter((f) => !f.isDirectory).map((f) => f.fullName)
+                                       : d.disk.getFiles().map((f) => f.fullName);
+          onDisk = list.filter((n) => extOf(n) === 'cas' && !names.some((c) => c.toLowerCase() === n.toLowerCase()));
+        } catch (e) { }
+      }
       setMessage('');
-      // several programs, or a CAS with a WAV (the loader would ask which):
+      // several programs, a CAS with a WAV (the loader would ask which), or
+      // a disk image (without start= the opener's disk setting decides):
       // start= in the link
-      if (names.length > 1 || (names.length === 1 && all.some((n) => extOf(n) === 'wav'))) {
+      if (names.length + onDisk.length > 1 || (names.length === 1 && all.some((n) => extOf(n) === 'wav')) || onDisk.length) {
         for (const n of names.sort((a, b) => a.localeCompare(b))) {
           const o = document.createElement('option');
           o.value = o.textContent = n;
+          progSel.append(o);
+        }
+        if (onDisk.length && !names.length) {
+          // the catalog's way: the disk boots by itself (on the VT-DOS cartridge)
+          const o = document.createElement('option');
+          o.value = '';
+          o.textContent = T('— nincs (a lemez maga indul) —');
+          progSel.append(o);
+        }
+        for (const n of onDisk.sort((a, b) => a.localeCompare(b))) {
+          const o = document.createElement('option');
+          o.value = n;
+          o.dataset.disk = '1';
+          o.textContent = n + ' ' + T('(lemezen)');
           progSel.append(o);
         }
         $('catlink-prog-row').hidden = false;
@@ -5447,6 +5480,21 @@ registerProcessor('ep-output', EPOutput);
       sel.value = String(slots[i]);
     });
     $('catlink-ar').checked = true;
+    // a program on the disk is loaded from BASIC (LOAD, RUN): a TVC with the
+    // VT-DOS card, not the VT-DOS cartridge (which boots the disk's COMMAND.COM)
+    progSel.onchange = () => {
+      const o = progSel.selectedOptions[0];
+      if (!o || !o.dataset.disk) return;
+      const cm = MACHINES.find((x) => x.id === mSel.value);
+      if (cm && cm.cart) mSel.value = 'tvc64p-22';
+      const v = portSels.map((sel) => Number(sel.value));
+      if (!v.includes(SLOT_VTDOS) && !v.includes(SLOT_UPM)) {
+        let i = v.indexOf(SLOT_EMPTY);
+        if (i < 0) i = v.indexOf(SLOT_FILEIO) === 0 ? 1 : 0;
+        portSels[i].value = String(SLOT_VTDOS);
+      }
+      check();
+    };
     const chosen = () => portSels.map((sel) => Number(sel.value));
     const check = () => {
       const v = chosen();
