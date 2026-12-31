@@ -3546,8 +3546,13 @@ registerProcessor('ep-output', EPOutput);
   // TVC "Automatikus indítás" (Gép menu): the program header gets the AutoRun
   // flag (FFh) before LOAD, so that programs without it start too. Only the
   // copy on the FILE: device / the card is changed, never the user's file.
+  // linkAutorun: the link's ar= (1 / 0) overrides the setting for the
+  // link's program, until the user loads something else
+  let linkAutorun = null, inShare = false;
   function tvcForceAutorun(path) {
-    try { if (localStorage.getItem('ep128web.tvcAutorun') !== '1') return; } catch (e) { return; }
+    let on = linkAutorun;
+    if (on === null) { try { on = localStorage.getItem('ep128web.tvcAutorun') === '1'; } catch (e) { return; } }
+    if (!on) return;
     let b;
     try { b = M.FS.readFile(path); } catch (e) { return; }
     // the 16-byte program header (00h, 01h = program, length, AutoRun) after
@@ -3688,6 +3693,7 @@ registerProcessor('ep-output', EPOutput);
 
   async function loadFiles(fileList) {
     resumeAudio();
+    if (!inShare) linkAutorun = null;
     {
       const list = Array.from(fileList);
       shareSrc = list.length === 1 && !['rom', 'bin'].includes(extOf(list[0].name)) ? { file: list[0] } : null;
@@ -3716,7 +3722,28 @@ registerProcessor('ep-output', EPOutput);
       const casFiles = files.filter((f) => extOf(f.name) === 'cas');
       const wavFiles = files.filter((f) => extOf(f.name) === 'wav');
 
-      if (casFiles.length > 0 && wavFiles.length > 0) {
+      // the link's start= names one of them: no question (a name without
+      // extension picks the CAS)
+      const want = startWanted ? String(startWanted).trim().toLowerCase().replace(/^.*\//, '') : null;
+      const startPick = (list) => {
+        if (!want) return null;
+        const byName = new Map(list.map((f) => [f.name.replace(/^.*\//, ''), f]));
+        const hit = findStartFile(want, Array.from(byName.keys()));
+        return hit ? byName.get(hit) : null;
+      };
+      const wantCas = casFiles.length && wavFiles.length ? startPick(casFiles) : null;
+      const wantWav = casFiles.length && wavFiles.length && !wantCas ? startPick(wavFiles) : null;
+      if (wantCas) {
+        if (tapeName) {
+          api.setTape('');
+          tapeName = '';
+          $('tape-name').textContent = T('nincs kazetta');
+        }
+        processLoadedFiles(files.filter((f) => extOf(f.name) !== 'wav'));
+      } else if (wantWav) {
+        startWanted = null;
+        processLoadedFiles([wantWav, ...files.filter((f) => extOf(f.name) !== 'cas' && f !== wantWav)]);
+      } else if (casFiles.length > 0 && wavFiles.length > 0) {
         chooseCasOrWav(casFiles, wavFiles, (chosenType, chosenFile) => {
           let chosenFiles;
           if (chosenType === 'cas') {
@@ -3732,9 +3759,9 @@ registerProcessor('ep-output', EPOutput);
           processLoadedFiles(chosenFiles);
         });
         return;
+      } else {
+        processLoadedFiles(files);
       }
-
-      processLoadedFiles(files);
     } catch (e) {
       console.error(e);
       setMessage(T(String(e.message || e)), true);
@@ -5199,10 +5226,20 @@ registerProcessor('ep-output', EPOutput);
         await launchCatalogItem(entry);
       };
 
+      const linkBtn = document.createElement('button');
+      linkBtn.type = 'button';
+      linkBtn.className = 'catalog-link';
+      linkBtn.textContent = '🔗';
+      linkBtn.title = T('Link másolása (a program, az indítófájl, a gép és a kártyák választhatók)');
+      linkBtn.onclick = () => catalogLinkDialog(entry);
+      const btns = document.createElement('div');
+      btns.className = 'catalog-btns';
+      btns.append(button, linkBtn);
+
       body.appendChild(title);
       body.appendChild(desc);
       body.appendChild(meta);
-      body.appendChild(button);
+      body.appendChild(btns);
 
       card.appendChild(img);
       card.appendChild(body);
@@ -5286,30 +5323,36 @@ registerProcessor('ep-output', EPOutput);
            (tags.includes('2dfx') && tvcSlotOf(SLOT_2DFX) < 0);
   }
 
-  async function launchCatalogItem(item) {
+  // the file of a catalog program
+  async function fetchCatalogBlob(item) {
     const fileName = item.file_name || (item.title ? item.title + '.zip' : 'program.zip');
     // Use dl.php on homeserver which provides Access-Control-Allow-Origin: *
     const dlUrl = 'https://tvc.homeserver.hu/dl.php?file=' + encodeURIComponent(fileName);
     const url = item.download_url || dlUrl;
+    let res;
+    try {
+      res = await fetch(dlUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    } catch (err1) {
+      // Fallback to item.download_url if dlUrl failed
+      res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(T('Letöltés HTTP ') + res.status);
+    }
+    return res.blob();
+  }
+
+  // keepMachine: the machine and the cards stay (a link that gives them)
+  async function launchCatalogItem(item, keepMachine) {
+    const fileName = item.file_name || (item.title ? item.title + '.zip' : 'program.zip');
 
     try {
       setMessage(T('Program letöltése…'));
-      let res;
-      try {
-        res = await fetch(dlUrl, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-      } catch (err1) {
-        // Fallback to item.download_url if dlUrl failed
-        res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error(T('Letöltés HTTP ') + res.status);
-      }
-
-      const blob = await res.blob();
-      const auto = autoMachine();
+      const blob = await fetchCatalogBlob(item);
+      const auto = autoMachine() && !keepMachine;
       const id = auto ? catalogMachine(item) : machine.id;
       const m = MACHINES.find((x) => x.id === id);
       const cardsChanged = auto ? catalogCards(item) : false;
-      const note = !auto && (catalogMachine(item) !== machine.id || catalogNeedsCards(item))
+      const note = !auto && !keepMachine && (catalogMachine(item) !== machine.id || catalogNeedsCards(item))
         ? ' – ' + T('más gépet vagy kártyát kér: ') + catalogTags(item.title).join(', ') + AUTO_OFF() : '';
       if (m && (m !== machine || cardsChanged)) {
         autoTask = null;
@@ -5330,6 +5373,114 @@ registerProcessor('ep-output', EPOutput);
       console.error(e);
       setMessage(T('Hiba a program letöltésekor: ') + T(T(String(e.message || e))), true);
     }
+  }
+
+  // the link of a catalog program, without loading it: the program to start
+  // (when the ZIP has several), the TVC, its ports and the autorun; the
+  // defaults are what the catalog itself would choose
+  async function catalogLinkDialog(item) {
+    const dlg = $('catlink-dlg');
+    if (!dlg) return;
+    const fileName = item.file_name || (item.title ? item.title + '.zip' : 'program.zip');
+    $('catlink-title').textContent = item.title || fileName;
+    const progSel = $('catlink-prog'), mSel = $('catlink-machine'), err = $('catlink-err');
+    err.textContent = '';
+    progSel.textContent = '';
+    $('catlink-prog-row').hidden = true;
+    $('catlink-prog-label').hidden = true;
+    // the programs in the ZIP
+    try {
+      setMessage(T('Program letöltése…'));
+      const bytes = new Uint8Array(await (await fetchCatalogBlob(item)).arrayBuffer());
+      let names = [], all = [];
+      if (extOf(fileName) === 'zip' || (bytes[0] === 0x50 && bytes[1] === 0x4B)) {
+        all = (await unzip(bytes)).map((z) => (z.path || z.name).split('/').pop());
+        names = all.filter((n) => extOf(n) === 'cas');
+      } else if (extOf(fileName) === 'cas') names = [fileName];
+      setMessage('');
+      // several programs, or a CAS with a WAV (the loader would ask which):
+      // start= in the link
+      if (names.length > 1 || (names.length === 1 && all.some((n) => extOf(n) === 'wav'))) {
+        for (const n of names.sort((a, b) => a.localeCompare(b))) {
+          const o = document.createElement('option');
+          o.value = o.textContent = n;
+          progSel.append(o);
+        }
+        $('catlink-prog-row').hidden = false;
+        $('catlink-prog-label').hidden = false;
+      }
+    } catch (e) {
+      setMessage(T('Hiba a program letöltésekor: ') + T(T(String(e.message || e))), true);
+      return;
+    }
+    // the machine: the catalog's choice
+    mSel.textContent = '';
+    for (const m of MACHINES.filter((x) => x.type === 1)) {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.name;
+      mSel.append(o);
+    }
+    mSel.value = catalogMachine(item);
+    // the ports: the current ones with the cards the program asks for
+    const slots = tvcSlots.slice();
+    const put = (card) => {
+      if (slots.includes(card)) return;
+      const other = card === SLOT_2DFX ? SLOT_CARD256 : SLOT_2DFX;
+      let i = slots.indexOf(other);
+      if (i < 0) i = slots.indexOf(SLOT_EMPTY);
+      if (i < 0) i = 3;
+      slots[i] = card;
+    };
+    const tags = catalogTags(item.title);
+    if (tags.includes('256k++')) put(SLOT_CARD256);
+    else if (tags.includes('2dfx')) put(SLOT_2DFX);
+    const portSels = [0, 1, 2, 3].map((i) => $('catlink-s' + i));
+    portSels.forEach((sel, i) => {
+      sel.textContent = '';
+      for (const c of TVC_CARDS) {
+        const o = document.createElement('option');
+        o.value = String(c.id);
+        o.textContent = c.name;
+        sel.append(o);
+      }
+      sel.value = String(slots[i]);
+    });
+    $('catlink-ar').checked = true;
+    const chosen = () => portSels.map((sel) => Number(sel.value));
+    const check = () => {
+      const v = chosen();
+      err.textContent = validTvcSlots(v) ? ''
+        : (v.includes(SLOT_2DFX) && v.includes(SLOT_CARD256))
+          ? T('A 2dfx és a TVC256k++ nem lehet egyszerre a gépben: valódi TVC-n a két kártya együtt tönkreteheti a gépet.')
+          : T('Egy kártya csak egy portban lehet, és a VT-DOS és az UPM nem lehet együtt.');
+      $('catlink-copy').disabled = !!err.textContent;
+    };
+    portSels.forEach((sel) => { sel.onchange = check; });
+    check();
+    const close = () => dlg.close();
+    $('catlink-close').onclick = close;
+    $('catlink-cancel').onclick = close;
+    $('catlink-copy').onclick = async () => {
+      const v = chosen();
+      if (!validTvcSlots(v)) return;
+      const q = new URLSearchParams();
+      q.set('m', mSel.value);
+      q.set('s', v.join(','));
+      q.set('p', fileName);
+      if (!$('catlink-prog-row').hidden && progSel.value) q.set('start', progSel.value);
+      q.set('ar', $('catlink-ar').checked ? '1' : '0');
+      const link = location.origin + location.pathname + '#' + q.toString();
+      dlg.close();
+      try {
+        await navigator.clipboard.writeText(link);
+        setMessage(T('A link a vágólapon') + ': ' + (item.title || fileName));
+      } catch (e) {
+        window.prompt(T('A megosztható link') + ':', link);
+      }
+    };
+    if (!dlg.open) dlg.showModal();
+    $('catlink-copy').focus();
   }
 
   async function loadCatalog() {
@@ -10440,12 +10591,16 @@ ep.log('CTRL+ESC megnyomva');`)
   }
   async function runShare(q) {
     startWanted = q.get('start') || null;
+    linkAutorun = q.has('ar') ? q.get('ar') === '1' : null;
+    inShare = true;
     try {
       if (q.get('p')) {
         const name = q.get('p');
         for (let i = 0; i < 50 && !catalogState.items.length; i++) await new Promise((r) => setTimeout(r, 200));
+        // with m= the link's machine and cards are kept (the catalog does not pick others)
         await launchCatalogItem(catalogState.items.find((x) => x.file_name === name) ||
-                                { file_name: name, title: q.get('t') || name });   // t: the title (its tags pick the machine)
+                                { file_name: name, title: q.get('t') || name },   // t: the title (its tags pick the machine)
+                                q.has('m'));
       } else if (q.get('f')) {
         const name = q.get('n') || 'program';
         await loadFiles([new File([await zipStream(unb64url(q.get('f')), 'in')], name)]);
@@ -10475,6 +10630,7 @@ ep.log('CTRL+ESC megnyomva');`)
     }
     if (q.get('start') && shareSrc) shareSrc.start = q.get('start');
     startWanted = null;
+    inShare = false;
   }
   // downloads a file of another site; when it fails, why: the server does
   // not allow other sites to download it (CORS: the browser blocks the
@@ -10545,6 +10701,8 @@ ep.log('CTRL+ESC megnyomva');`)
       note = T(' (program nélkül: tölts be egyet, és az is belekerül)');
     }
     if (shareSrc && shareSrc.start && (q.has('p') || q.has('url') || q.has('f'))) q.set('start', shareSrc.start);
+    // the program starts at the receiver even if their Automatikus indítás is off
+    if (machine.type === 1 && (q.has('p') || q.has('url') || q.has('f'))) q.set('ar', '1');
     const link = location.origin + location.pathname + '#' + q.toString();
     try {
       await navigator.clipboard.writeText(link);
