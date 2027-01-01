@@ -1868,8 +1868,29 @@ registerProcessor('ep-output', EPOutput);
                   || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
   }
 
+  // macOS reports two keys of an ISO keyboard (e.g. the Hungarian Mac
+  // keyboard) swapped: the key left of 1 (§ / 0) comes as IntlBackslash, the
+  // key beside the left Shift (í, <) as Backquote. On a Mac they are swapped
+  // back. An ANSI keyboard (US) has no key beside the left Shift: its
+  // Backquote (left of 1) stays, until an IntlBackslash shows it is ISO.
+  const IS_MAC = /Mac/i.test(navigator.platform || '') || (/Macintosh/.test(navigator.userAgent) && !('ontouchend' in document));
+  let macIso = false;
+  try { macIso = localStorage.getItem('ep128web.macIso') === '1'; } catch (e) { }
+  function keyCode(e) {
+    const c = e.code;
+    if (!IS_MAC || (c !== 'Backquote' && c !== 'IntlBackslash')) return c;
+    if (c === 'IntlBackslash') {
+      if (!macIso) {
+        macIso = true;
+        try { localStorage.setItem('ep128web.macIso', '1'); } catch (err) { }
+      }
+      return 'Backquote';
+    }
+    return (macIso || /^[íÍ<>]$/.test(e.key || '')) ? 'IntlBackslash' : c;
+  }
+
   function mapKey(e) {
-    return (machine && machine.type === 1 ? KEYMAP_TVC : KEYMAP)[e.code];
+    return (machine && machine.type === 1 ? KEYMAP_TVC : KEYMAP)[keyCode(e)];
   }
 
   // shortcuts of the page (the machine's own keys stay with the machine):
