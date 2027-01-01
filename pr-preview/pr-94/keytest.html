@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billentyű-napló · Key event log</title>
+<style>
+  body { font: 14px monospace; background: #111; color: #ddd; margin: 1em; }
+  #held { font-size: 20px; color: #6f6; margin: .5em 0; min-height: 1.5em; }
+  #log { white-space: pre; height: 60vh; overflow: auto; border: 1px solid #444; padding: .5em; }
+  button { font: inherit; margin-right: .5em; }
+  .up { color: #f88; } .rep { color: #888; }
+</style>
+</head>
+<body>
+<p id="intro"></p>
+<div><span id="heldlbl"></span> <span id="held"></span></div>
+<p><button id="copy"></button><button id="clear"></button></p>
+<div id="log" tabindex="0"></div>
+<script>
+  const TXT = {
+    hu: ['Kattints ide, majd nyomd a gombokat (pl. fel, aztán mellé jobbra, tartsd). A napló a böngészőhöz érkező eseményeket mutatja, idővel (ms). Ha egy lenyomott gomb itt sem jelenik meg, a billentyűzet nem küldi el. Utána a „Másolás” gombbal másold ki, és küldd el.', 'Lenyomva:', 'Másolás', 'Törlés', 'Kimásolva ✓', '(az ablak elvesztette a fókuszt)'],
+    en: ['Click here, then press the keys (e.g. up, then right beside it, and hold). The log shows the events the browser gets, with the time (ms). If a pressed key does not show up here either, the keyboard does not send it. Then copy it with “Copy” and send it.', 'Held:', 'Copy', 'Clear', 'Copied ✓', '(the window lost the focus)'],
+    de: ['Hier klicken, dann die Tasten drücken (z. B. hoch, dann rechts dazu, und halten). Das Protokoll zeigt die Ereignisse, die der Browser bekommt, mit der Zeit (ms). Erscheint eine gedrückte Taste auch hier nicht, sendet die Tastatur sie nicht. Dann mit „Kopieren“ kopieren und senden.', 'Gedrückt:', 'Kopieren', 'Löschen', 'Kopiert ✓', '(das Fenster hat den Fokus verloren)'],
+    uk: ['Клацніть тут, потім натискайте клавіші (напр. вгору, потім поруч вправо, і тримайте). Журнал показує події, які отримує браузер, з часом (мс). Якщо натиснута клавіша не з’являється й тут, клавіатура її не надсилає. Потім скопіюйте кнопкою «Копіювати» й надішліть.', 'Натиснуто:', 'Копіювати', 'Очистити', 'Скопійовано ✓', '(вікно втратило фокус)']
+  };
+  let lang = 'en';
+  try { const v = localStorage.getItem('ep128web.lang'); if (TXT[v]) lang = v; else throw 0; } catch (e) {
+    for (const l of (navigator.languages || [navigator.language || ''])) { const id = String(l).slice(0, 2).toLowerCase(); if (TXT[id]) { lang = id; break; } }
+  }
+  const L = TXT[lang];
+  document.documentElement.lang = lang;
+  document.getElementById('intro').textContent = L[0];
+  document.getElementById('heldlbl').textContent = L[1];
+  document.getElementById('copy').textContent = L[2];
+  document.getElementById('clear').textContent = L[3];
+  const log = document.getElementById('log'), held = document.getElementById('held');
+  const down = new Set(); let t0 = 0; const lines = [];
+  document.getElementById('clear').onclick = () => { lines.length = 0; log.textContent = ''; t0 = 0; log.focus(); };
+  document.getElementById('copy').onclick = () => {
+    const text = navigator.userAgent + '\n' + lines.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => { document.getElementById('copy').textContent = L[4]; },
+      () => { const r = document.createRange(); r.selectNodeContents(log); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  };
+  function add(e) {
+    e.preventDefault();
+    const now = performance.now(); if (!t0) t0 = now;
+    if (e.type === 'keydown') down.add(e.code); else if (e.type === 'keyup') down.delete(e.code);
+    const s = (now - t0).toFixed(0).padStart(7) + '  ' + e.type.padEnd(8) + e.code.padEnd(14) + JSON.stringify(e.key).padEnd(14) + (e.repeat ? 'repeat' : '');
+    lines.push(s);
+    const d = document.createElement('div'); d.textContent = s;
+    if (e.type === 'keyup') d.className = 'up'; else if (e.repeat) d.className = 'rep';
+    log.appendChild(d); log.scrollTop = log.scrollHeight;
+    held.textContent = [...down].join(' + ');
+  }
+  addEventListener('keydown', add); addEventListener('keyup', add);
+  addEventListener('blur', () => { lines.push('        ' + L[5]); down.clear(); held.textContent = ''; });
+  log.focus();
+</script>
+</body>
+</html>
