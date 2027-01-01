@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billentyű-napló</title>
+<style>
+  body { font: 14px monospace; background: #111; color: #ddd; margin: 1em; }
+  #held { font-size: 20px; color: #6f6; margin: .5em 0; min-height: 1.5em; }
+  #log { white-space: pre; height: 60vh; overflow: auto; border: 1px solid #444; padding: .5em; }
+  button { font: inherit; margin-right: .5em; }
+  .up { color: #f88; } .rep { color: #888; }
+</style>
+</head>
+<body>
+<p>Kattints ide, majd nyomd a gombokat (pl. fel, aztán mellé jobbra, tartsd). A napló a böngészőhöz érkező
+eseményeket mutatja, idővel (ms). Utána a „Másolás” gombbal másold ki, és küldd el.</p>
+<div>Lenyomva: <span id="held"></span></div>
+<p><button id="copy">Másolás</button><button id="clear">Törlés</button></p>
+<div id="log" tabindex="0"></div>
+<script>
+  const log = document.getElementById('log'), held = document.getElementById('held');
+  const down = new Set(); let t0 = 0; const lines = [];
+  document.getElementById('clear').onclick = () => { lines.length = 0; log.textContent = ''; t0 = 0; log.focus(); };
+  document.getElementById('copy').onclick = () => {
+    const text = navigator.userAgent + '\n' + lines.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => { document.getElementById('copy').textContent = 'Kimásolva ✓'; },
+      () => { const r = document.createRange(); r.selectNodeContents(log); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  };
+  function add(e) {
+    e.preventDefault();
+    const now = performance.now(); if (!t0) t0 = now;
+    if (e.type === 'keydown') down.add(e.code); else if (e.type === 'keyup') down.delete(e.code);
+    const s = (now - t0).toFixed(0).padStart(7) + '  ' + e.type.padEnd(8) + e.code.padEnd(14) + JSON.stringify(e.key).padEnd(14) + (e.repeat ? 'repeat' : '');
+    lines.push(s);
+    const d = document.createElement('div'); d.textContent = s;
+    if (e.type === 'keyup') d.className = 'up'; else if (e.repeat) d.className = 'rep';
+    log.appendChild(d); log.scrollTop = log.scrollHeight;
+    held.textContent = [...down].join(' + ');
+  }
+  addEventListener('keydown', add); addEventListener('keyup', add);
+  addEventListener('blur', () => { lines.push('        (az ablak elvesztette a fókuszt)'); down.clear(); held.textContent = ''; });
+  log.focus();
+</script>
+</body>
+</html>
