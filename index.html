@@ -12,12 +12,12 @@
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   } catch (e) { }
 </script>
-<link rel="stylesheet" href="style.css?v=202701011338-a45c440">
+<link rel="stylesheet" href="style.css?v=202701011342-03a5bf0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#1b1f45">
-<meta name="build" content="202701011338-a45c440">
+<meta name="build" content="202701011342-03a5bf0">
 </head>
 <body>
 <header id="bar">
@@ -116,7 +116,7 @@
       <button id="btn-debug" title="Debugger: regiszterek, disassembly, memória, töréspontok (Alt+D: a debuggerre, Alt+E: vissza az emulátorra)">🐞 Debugger <kbd>Alt+D</kbd></button>
       <button id="btn-share" title="Megosztható link másolása: a gép, a kártyák és a betöltött program (kis programnál magában a linkben)">🔗 Link</button>
       <button data-act="btn-mouse" data-needs="btn-mouse">🖱 Egér befogása</button>
-      <button id="btn-install" hidden title="Telepítés alkalmazásként (offline is működik)">Telepítés</button>
+      <button id="btn-install" title="Telepítés alkalmazásként: saját ikon, teljes képernyő, offline is működik">📲 Telepítés</button>
     </div></div>
     <div class="menu"><button class="menu-btn">Súgó</button><div class="drop">
       <button data-act="help">Súgó és billentyűk</button>
@@ -124,7 +124,7 @@
       <a class="item" href="https://github.com/kks2003/Ep128web" target="_blank" rel="noopener">Ep128web a GitHubon</a>
       <a class="item" href="https://github.com/istvan-v/ep128emu" target="_blank" rel="noopener">ep128emu (Varga István)</a>
       <hr>
-      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2027.01.01 14:38 · a45c440</small></div>
+      <div class="about"><b>Enterprise 128 · TVC</b><span>ep128emu · web</span><small id="build" title="Fordítás ideje és verziója">2027.01.01 14:42 · 03a5bf0</small></div>
     </div></div>
   </nav>
   <div id="quick">
@@ -660,6 +660,14 @@
     <div class="alert-btns"><button id="alert-extra" hidden></button><button id="alert-open" hidden></button><button id="alert-ok">OK</button></div>
   </dialog>
 
+  <dialog id="install-dlg">
+    <div class="dm-head"><b>Telepítés alkalmazásként</b><button id="install-close" title="Bezárás">✕</button></div>
+    <p id="install-text"></p>
+    <ol id="install-steps"></ol>
+    <p class="epcfg-note">Telepítve saját ikonja lesz, teljes képernyőn indul, és offline is működik.</p>
+    <div class="alert-btns"><button id="install-ok">OK</button></div>
+  </dialog>
+
   <dialog id="catlink-dlg">
     <div class="dm-head"><b>Link: <span id="catlink-title"></span></b><button id="catlink-close" title="Bezárás">✕</button></div>
     <p class="epcfg-note">A link megnyitásakor ez a program töltődik be, ezen a gépen, ezekkel a kártyákkal (a megnyitó beállításai helyett).</p>
@@ -757,12 +765,12 @@
     <p class="small" id="help-stats" hidden></p>
   </dialog>
 
-<script src="i18n-strings.js?v=202701011338-a45c440"></script>
-<script src="i18n.js?v=202701011338-a45c440"></script>
-<script src="ep128emu.js?v=202701011338-a45c440"></script>
-<script src="screenfx.js?v=202701011338-a45c440"></script>
-<script src="ep-configs.js?v=202701011338-a45c440"></script>
-<script src="ep128.js?v=202701011338-a45c440"></script>
-<script src="ui.js?v=202701011338-a45c440"></script>
+<script src="i18n-strings.js?v=202701011342-03a5bf0"></script>
+<script src="i18n.js?v=202701011342-03a5bf0"></script>
+<script src="ep128emu.js?v=202701011342-03a5bf0"></script>
+<script src="screenfx.js?v=202701011342-03a5bf0"></script>
+<script src="ep-configs.js?v=202701011342-03a5bf0"></script>
+<script src="ep128.js?v=202701011342-03a5bf0"></script>
+<script src="ui.js?v=202701011342-03a5bf0"></script>
 </body>
 </html>
