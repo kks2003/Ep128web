@@ -787,3 +787,16 @@ body.fs-fill #play:fullscreen #screen-wrap {
 #linkhelp table.keys { border-collapse: collapse; font-size: 13px; }
 #linkhelp table.keys td { padding: 3px 12px 3px 0; vertical-align: top; }
 #linkhelp table.keys td:first-child { white-space: nowrap; }
+
+/* --- how to install --- */
+#install-dlg {
+  width: min(520px, 94vw); padding: 12px 16px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+}
+#install-dlg::backdrop { background: rgba(0, 0, 0, 0.5); }
+#install-dlg .dm-head { display: flex; align-items: center; gap: 8px; }
+#install-dlg .dm-head b { flex: 1; font-size: 15px; }
+#install-dlg p, #install-dlg li { line-height: 1.45; }
+#install-dlg ol { padding-left: 22px; }
+#install-dlg .epcfg-note { color: var(--muted); font-size: 13px; }
+#install-dlg .alert-btns { display: flex; justify-content: flex-end; gap: 8px; }

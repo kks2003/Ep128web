@@ -116,7 +116,7 @@
       <button id="btn-debug" title="Debugger: regiszterek, disassembly, memória, töréspontok (Alt+D: a debuggerre, Alt+E: vissza az emulátorra)">🐞 Debugger <kbd>Alt+D</kbd></button>
       <button id="btn-share" title="Megosztható link másolása: a gép, a kártyák és a betöltött program (kis programnál magában a linkben)">🔗 Link</button>
       <button data-act="btn-mouse" data-needs="btn-mouse">🖱 Egér befogása</button>
-      <button id="btn-install" hidden title="Telepítés alkalmazásként (offline is működik)">Telepítés</button>
+      <button id="btn-install" title="Telepítés alkalmazásként: saját ikon, teljes képernyő, offline is működik">📲 Telepítés</button>
     </div></div>
     <div class="menu"><button class="menu-btn">Súgó</button><div class="drop">
       <button data-act="help">Súgó és billentyűk</button>
@@ -658,6 +658,14 @@
     <div class="dm-head"><b id="alert-title">Figyelem</b><button id="alert-close" title="Bezárás">✕</button></div>
     <p id="alert-text"></p>
     <div class="alert-btns"><button id="alert-extra" hidden></button><button id="alert-open" hidden></button><button id="alert-ok">OK</button></div>
+  </dialog>
+
+  <dialog id="install-dlg">
+    <div class="dm-head"><b>Telepítés alkalmazásként</b><button id="install-close" title="Bezárás">✕</button></div>
+    <p id="install-text"></p>
+    <ol id="install-steps"></ol>
+    <p class="epcfg-note">Telepítve saját ikonja lesz, teljes képernyőn indul, és offline is működik.</p>
+    <div class="alert-btns"><button id="install-ok">OK</button></div>
   </dialog>
 
   <dialog id="catlink-dlg">

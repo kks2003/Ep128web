@@ -121,9 +121,11 @@ nyomkövetés, képpontok. Telepítés és beállítás: [mcp/README.md](mcp/REA
 
 ### Telepítés alkalmazásként, offline használat
 
-Az oldal telepíthető (PWA): Chrome/Edge alatt a „Telepítés” gomb (vagy a
-címsor ikonja), Androidon a menü „Alkalmazás telepítése”, iOS-en a Megosztás →
-„Főképernyőhöz adás”. Az első betöltés után internet nélkül is indul (a ROM-ok
+Az oldal telepíthető (PWA): az Eszközök menü „📲 Telepítés” pontja (a telepített
+alkalmazásban nem látszik) Chrome/Edge alatt a böngésző telepítőablakát nyitja meg;
+ahol a böngésző ezt nem kínálja (iPhone/iPad, Firefox, Samsung Internet, a
+Facebook/Messenger beépített böngészője), egy ablak leírja az adott telefonon és
+böngészőben a lépéseket (pl. iOS-en Megosztás → „Főképernyőhöz adás”). Az első betöltés után internet nélkül is indul (a ROM-ok
 és lemezek amúgy is a böngészőben vannak). Frissítéskor mindig a hálózatról
 jön az új változat, a tárolt példány csak offline kell. A telepített
 alkalmazással a `.cas`, `.dsk`, `.img`, `.tap`, `.zip` stb. fájlok közvetlenül
