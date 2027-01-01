@@ -1807,15 +1807,6 @@ registerProcessor('ep-output', EPOutput);
   // Key events are queued and applied with minimum timing in emulated time,
   // so that the machine sees every key even if the browser reports the press
   // and release in the same frame, or several keys at once while typing fast.
-  // keyups wait a moment (see the keydown handler): a keydown of the same key
-  // at once cancels them
-  const pendingUp = new Map();
-  const KEYUP_WAIT_MS = 25;
-  function cancelPendingUps() {
-    for (const t of pendingUp.values()) clearTimeout(t);
-    pendingUp.clear();
-  }
-
   const MIN_KEY_HOLD_US = 50000;
   const KEY_GAP_US = 20000;
   const keyQueue = [];
@@ -1862,7 +1853,6 @@ registerProcessor('ep-output', EPOutput);
   }
 
   function releaseAllKeys() {
-    cancelPendingUps();
     for (const k of Object.keys(joySource)) joySource[k] = 0;
     joyOut.fill(0);
     if (api && api.setTvcExtJoy) { api.setTvcExtJoy(0, 0xFF); api.setTvcExtJoy(1, 0xFF); }
@@ -1981,15 +1971,6 @@ registerProcessor('ep-output', EPOutput);
 
   document.addEventListener('keydown', (e) => {
     if (isTextInput(e.target)) return;
-    // a keyup just before: the auto-repeat of some systems (remote desktop,
-    // some Linux / Mac set-ups) comes as keyup + keydown pairs; the key is
-    // still held, so the keyup is dropped
-    if (pendingUp.has(e.code)) {
-      clearTimeout(pendingUp.get(e.code));
-      pendingUp.delete(e.code);
-      e.preventDefault();
-      return;
-    }
     if (e.code === 'F11') {
       e.preventDefault();
       if (!e.repeat) reset(e.shiftKey);
@@ -2044,30 +2025,19 @@ registerProcessor('ep-output', EPOutput);
   document.addEventListener('keyup', (e) => {
     if (isTextInput(e.target)) return;
     const joySrc = joyKeySource(e.code);
-    const mapped = joySrc || (machine && machine.type === 1 && TVC_STOP_KEYS.has(e.code))
-      || mapKey(e) !== undefined;
-    if (!mapped) return;
-    e.preventDefault();
-    const ev = { code: e.code, key: e.key };
-    clearTimeout(pendingUp.get(e.code));
-    pendingUp.set(e.code, setTimeout(() => {
-      pendingUp.delete(ev.code);
-      handleKeyUp(ev);
-    }, KEYUP_WAIT_MS));
-  });
-
-  function handleKeyUp(e) {
-    const joySrc = joyKeySource(e.code);
     if (joySrc) {
+      e.preventDefault();
       setJoySource(joySrc.id, (joySource[joySrc.id] || 0) & ~joySrc.keys[e.code]);
       return;
     }
     if (machine && machine.type === 1 && TVC_STOP_KEYS.has(e.code)) {
+      e.preventDefault();
       TVC_STOP.forEach(keyUp);
       return;
     }
     const code = mapKey(e);
     if (code === undefined) return;
+    e.preventDefault();
     flushCtrl();
     keyUp(code);
     // the browser may swallow some keyup events (e.g. Shift+key combos)
@@ -2075,7 +2045,7 @@ registerProcessor('ep-output', EPOutput);
       keyUp(KEYMAP.ShiftLeft);
       keyUp(KEYMAP.ShiftRight);
     }
-  }
+  });
 
   window.addEventListener('blur', releaseAllKeys);
   document.addEventListener('visibilitychange', () => {
