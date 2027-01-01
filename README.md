@@ -213,7 +213,8 @@ szerver), és mi a teendő; letiltott letöltésnél egy gombbal új lapon
 megnyitja a címet, hogy a fájlt kézzel le lehessen tölteni és a képre húzni.
 Több programot tartalmazó ZIP-nél a `start=` adja meg, melyiket indítsa:
 `#m=tvc64p-22&url=https://…/jatekok.zip&start=JATEK.CAS` (a kis- és nagybetű
-mindegy, a kiterjesztés elhagyható); nélküle a szokásos választó jelenik meg.
+mindegy, a kiterjesztés elhagyható, a névben lévő `+` kézzel is beírható, pl.
+`start=Jatek-64+.cas`); nélküle a szokásos választó jelenik meg.
 Lemezképet tartalmazó ZIP-nél a `start=` a lemezen lévő programot tölti be
 és indítja el (TVC: `LOAD "NÉV"`, majd az „ok” után `RUN`; Enterprise:
 `LOAD "NÉV"`, majd `RUN`); ha a ZIP-ben a lemez mellett ilyen nevű programfájl

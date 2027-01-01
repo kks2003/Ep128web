@@ -3785,12 +3785,16 @@ registerProcessor('ep-output', EPOutput);
   let startWanted = null;
   let diskStart = null;                 // start= for a disk image: LOAD, RUN
   function findStartFile(want, names) {
-    const w = String(want).trim().toLowerCase();
+    // a "+" written into a link by hand arrives as a space (URL query
+    // rules): the two are the same here (e.g. start=Game-64+.cas)
+    const w = String(want).trim().toLowerCase().replace(/ /g, '+');
     const strip = (n) => n.replace(/\.[^.]*$/, '');
-    return names.find((n) => n.toLowerCase() === w) ||
-           names.find((n) => n.toLowerCase().endsWith('_' + w)) ||
-           names.find((n) => strip(n.toLowerCase()) === w) ||
-           names.find((n) => strip(n.toLowerCase()).endsWith('_' + w)) || null;
+    names = names.map((n) => [n, n.replace(/ /g, '+')]);
+    const pick = (f) => { const h = names.find(([, n]) => f(n)); return h ? h[0] : null; };
+    return pick((n) => n.toLowerCase() === w) ||
+           pick((n) => n.toLowerCase().endsWith('_' + w)) ||
+           pick((n) => strip(n.toLowerCase()) === w) ||
+           pick((n) => strip(n.toLowerCase()).endsWith('_' + w)) || null;
   }
 
   function processLoadedFiles(files) {
