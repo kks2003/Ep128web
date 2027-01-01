@@ -64,6 +64,9 @@ letöltését külön kell betölteni.
   Panel menüben a képernyő mellé tehető; a választás és az utolsó fül megmarad.
 - A **debugger** (Eszközök → Debugger, Alt+D) a panel alatt nyílik, teljes
   szélességben; a **súgó** külön ablakban (Súgó menü).
+- **Billentyű-napló** (Súgó → ⌨ Billentyű-napló, `keytest.html`): kiírja, milyen
+  billentyűeseményeket kap a böngésző, és kimásolható. Ha egy gomb vagy gombpár (pl. két
+  nyíl egyszerre) nem jut el a géphez, ebből látszik, hogy a billentyűzet el sem küldi-e.
 - **Teljes képernyő** (F10 vagy Alt+Enter): számítógépen csak a kép látszik,
   telefonon az érintős vezérlők is; a Nézet menüben választható, hogy a kép
   arányos maradjon vagy kitöltse a képernyőt (torzítva).
