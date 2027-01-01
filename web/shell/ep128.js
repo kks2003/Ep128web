@@ -10831,26 +10831,79 @@ ep.log('CTRL+ESC megnyomva');`)
     try { loadSavedState(st); } catch (e) { console.warn(e); }
   }
 
+  // how to install the page as an app where the browser gives no prompt
+  function installSteps() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const android = /Android/.test(ua);
+    if (/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger/.test(ua))
+      return [T('Ez egy alkalmazás beépített böngészője (pl. Facebook, Messenger), innen nem telepíthető.'),
+              [T('A jobb felső ⋯ / ⋮ menüben válaszd: Megnyitás böngészőben (Safari / Chrome).'),
+               T('Ott nyisd meg újra a Telepítés menüpontot.')]];
+    if (ios)
+      return [/CriOS|FxiOS|EdgiOS/.test(ua) ? T('iPhone / iPad: a böngésző Megosztás menüjéből (régebbi iOS-en csak Safariban).') : T('iPhone / iPad, Safari:'),
+              [T('Koppints a Megosztás gombra (négyzet felfelé mutató nyíllal; alul vagy a címsor mellett).'),
+               T('Görgess le, és válaszd: Főképernyőhöz adás.'),
+               T('Koppints a Hozzáadás gombra: az ikon a főképernyőre kerül.')]];
+    if (android && /SamsungBrowser/.test(ua))
+      return [T('Android, Samsung Internet:'),
+              [T('Koppints a ☰ menüre (alul).'), T('Válaszd: Oldal hozzáadása → Kezdőképernyő.')]];
+    if (android && /Firefox/.test(ua))
+      return [T('Android, Firefox:'),
+              [T('Koppints a ⋮ menüre.'), T('Válaszd: Telepítés (vagy Hozzáadás a kezdőképernyőhöz).')]];
+    if (android)
+      return [T('Android (Chrome, Edge):'),
+              [T('Koppints a ⋮ menüre (jobb felül).'), T('Válaszd: Telepítés alkalmazásként (vagy Hozzáadás a kezdőképernyőhöz).'),
+               T('Ha nincs ilyen, az emulátor már telepítve van: keresd az ikonját.')]];
+    if (/Firefox/.test(ua))
+      return [T('A számítógépes Firefox nem telepít weboldalt alkalmazásként.'),
+              [T('Nyisd meg az oldalt Chrome-ban vagy Edge-ben, és ott válaszd a Telepítést.')]];
+    if (/Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua))
+      return [T('Mac, Safari:'), [T('Fájl menü → Hozzáadás a Dockhoz.')]];
+    return [T('Chrome / Edge:'),
+            [T('A címsor jobb végén lévő telepítés ikonra kattints (monitor lefelé mutató nyíllal),'),
+             T('vagy a ⋮ / ⋯ menüben: Mentés és megosztás / Alkalmazások → Az oldal telepítése alkalmazásként.'),
+             T('Ha nincs ilyen, az emulátor már telepítve van.')]];
+  }
+  function showInstallHelp() {
+    const dlg = $('install-dlg');
+    const [text, steps] = installSteps();
+    if (!dlg) { setMessage(text + ' ' + steps.join(' '), true); return; }
+    $('install-text').textContent = text;
+    const ol = $('install-steps');
+    ol.textContent = '';
+    for (const s of steps) { const li = document.createElement('li'); li.textContent = s; ol.append(li); }
+    $('install-ok').onclick = () => dlg.close();
+    $('install-close').onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+  }
+
   // --- installable app (PWA): offline worker, install button, files opened from the OS ---
   function setupPwa() {
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').catch((e) => console.warn('service worker:', e));
     }
+    // the Install item is always there (not in the installed app): where the
+    // browser offers no install prompt (iPhone, Firefox, in-app browsers…)
+    // it tells how to install on that phone / browser
     const btn = $('btn-install');
     let prompt = null;
+    const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    btn.hidden = standalone();
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       prompt = e;
-      btn.hidden = false;
     });
     btn.onclick = async () => {
-      if (!prompt) return;
-      prompt.prompt();
-      await prompt.userChoice.catch(() => { });
-      prompt = null;
-      btn.hidden = true;
+      if (prompt) {
+        prompt.prompt();
+        await prompt.userChoice.catch(() => { });
+        prompt = null;
+        return;
+      }
+      showInstallHelp();
     };
-    window.addEventListener('appinstalled', () => { btn.hidden = true; });
+    window.addEventListener('appinstalled', () => { btn.hidden = true; setMessage(T('Az emulátor telepítve')); });
     if ('launchQueue' in window) {
       window.launchQueue.setConsumer(async (params) => {
         if (!params.files || !params.files.length) return;
